@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>اَمرساز | بازی ساخت فعل امر</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #090D27; font-family: 'Vazirmatn', 'Segoe UI', Tahoma, system-ui, sans-serif; overflow: hidden; touch-action: none; }
+    #cosmos-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+    .game-wrap { position: relative; z-index: 5; width: 100%; max-width: 520px; height: 100vh; max-height: 920px; display: flex; flex-direction: column; padding: 12px 14px 10px; gap: 8px; overflow: hidden; background: radial-gradient(ellipse at 50% 0%, rgba(113, 70, 184, 0.15) 0%, transparent 70%); }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; z-index: 10; }
+    .top-bar .logo { font-size: 1.35rem; font-weight: 800; background: linear-gradient(135deg, #FF69C9, #55E6E0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: -0.5px; text-shadow: 0 0 30px rgba(255, 105, 201, 0.4); white-space: nowrap; }
+    .top-bar .stat-group { display: flex; align-items: center; gap: 6px; }
+    .stat-pill { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; background: rgba(255, 255, 255, 0.07); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.78rem; font-weight: 700; color: #FFD27D; white-space: nowrap; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); }
+    .stat-pill .icon { font-size: 1rem; filter: drop-shadow(0 0 6px rgba(255, 210, 125, 0.5)); }
+    .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.06); backdrop-filter: blur(10px); color: #fff; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; flex-shrink: 0; }
+    .icon-btn:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.15); }
+    .progress-section { flex-shrink: 0; display: flex; align-items: center; gap: 8px; }
+    .progress-track { flex: 1; height: 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.1); overflow: hidden; position: relative; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4); }
+    .progress-fill { height: 100%; width: 0%; border-radius: 10px; background: linear-gradient(90deg, #7146B8, #FF69C9, #55E6E0); box-shadow: 0 0 14px rgba(255, 105, 201, 0.6); transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .stage-label { font-size: 0.72rem; font-weight: 700; color: #55E6E0; white-space: nowrap; letter-spacing: 0.3px; text-shadow: 0 0 12px rgba(85, 230, 224, 0.5); }
+    .verb-panel { flex-shrink: 0; padding: 12px 16px; border-radius: 20px; background: linear-gradient(145deg, rgba(37, 60, 120, 0.45), rgba(113, 70, 184, 0.25)); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(16px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08); text-align: center; position: relative; overflow: hidden; }
+    .verb-panel::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle at 30% 20%, rgba(255, 105, 201, 0.06), transparent 60%); pointer-events: none; }
+    .panel-label { font-size: 0.65rem; font-weight: 600; color: rgba(255, 255, 255, 0.5); letter-spacing: 1px; margin-bottom: 4px; }
+    .verb-present { font-size: 1.6rem; font-weight: 800; color: #fff; text-shadow: 0 0 24px rgba(255, 105, 201, 0.4), 0 2px 8px rgba(0, 0, 0, 0.4); line-height: 1.4; position: relative; z-index: 1; }
+    .verb-meaning { font-size: 0.82rem; color: rgba(255, 255, 255, 0.65); margin-top: 2px; font-weight: 500; position: relative; z-index: 1; }
+    .answer-section { flex-shrink: 0; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; min-height: 52px; padding: 4px 0; }
+    .slot { width: 38px; height: 48px; border-radius: 10px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04)); border: 1.5px solid rgba(255, 255, 255, 0.15); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 800; color: #fff; transition: 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1); position: relative; }
+    .slot.filled { background: linear-gradient(180deg, rgba(255, 105, 201, 0.35), rgba(113, 70, 184, 0.3)); border-color: rgba(255, 105, 201, 0.6); box-shadow: 0 0 20px rgba(255, 105, 201, 0.3), 0 4px 12px rgba(0, 0, 0, 0.3); transform: scale(1.05); }
+    .slot.error { animation: shake 0.4s ease; border-color: rgba(255, 80, 80, 0.7) !important; background: linear-gradient(180deg, rgba(255, 60, 60, 0.3), rgba(200, 30, 30, 0.2)) !important; }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+    .random-btn { flex-shrink: 0; align-self: center; padding: 8px 24px; border-radius: 30px; border: 1px solid rgba(255, 210, 125, 0.35); background: linear-gradient(135deg, rgba(255, 210, 125, 0.15), rgba(255, 105, 201, 0.1)); backdrop-filter: blur(12px); color: #FFD27D; font-family: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: 0.2s; box-shadow: 0 4px 20px rgba(255, 210, 125, 0.1); }
+    .random-btn:active { transform: scale(0.95); background: linear-gradient(135deg, rgba(255, 210, 125, 0.3), rgba(255, 105, 201, 0.2)); box-shadow: 0 0 30px rgba(255, 210, 125, 0.25); }
+    .random-btn .dice { font-size: 1.1rem; animation: diceSpin 3s linear infinite; }
+    @keyframes diceSpin { 0% { transform: rotate(0deg); } 25% { transform: rotate(90deg); } 50% { transform: rotate(180deg); } 75% { transform: rotate(270deg); } 100% { transform: rotate(360deg); } }
+    .wheel-section { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; min-height: 0; touch-action: none; }
+    .wheel-container { position: relative; width: 100%; max-width: 360px; aspect-ratio: 1; max-height: 100%; }
+    #line-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+    .letter-btn { position: absolute; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); background: linear-gradient(145deg, rgba(37, 60, 120, 0.9), rgba(113, 70, 184, 0.7)); color: #fff; font-family: inherit; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s, box-shadow 0.2s, background 0.2s; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.15), 0 0 20px rgba(113, 70, 184, 0.15); z-index: 3; touch-action: none; will-change: transform; }
+    .letter-btn:active, .letter-btn.pressed { transform: scale(0.88); background: linear-gradient(145deg, rgba(255, 105, 201, 0.8), rgba(113, 70, 184, 0.9)); box-shadow: 0 0 30px rgba(255, 105, 201, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+    .letter-btn.selected { background: linear-gradient(145deg, rgba(255, 105, 201, 0.95), rgba(255, 210, 125, 0.6)); border-color: rgba(255, 210, 125, 0.8); box-shadow: 0 0 40px rgba(255, 105, 201, 0.6), 0 0 15px rgba(255, 210, 125, 0.3); transform: scale(1.08); }
+    .letter-btn.used { opacity: 0.25; pointer-events: none; filter: grayscale(0.5); }
+    .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.8); padding: 14px 32px; border-radius: 18px; background: linear-gradient(135deg, rgba(37, 60, 120, 0.92), rgba(113, 70, 184, 0.85)); border: 1px solid rgba(255, 255, 255, 0.2); backdrop-filter: blur(20px); color: #fff; font-size: 1.15rem; font-weight: 800; z-index: 100; opacity: 0; pointer-events: none; transition: 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(255, 105, 201, 0.2); text-align: center; white-space: nowrap; }
+    .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .toast.success { background: linear-gradient(135deg, rgba(85, 230, 224, 0.9), rgba(113, 70, 184, 0.85)); border-color: rgba(85, 230, 224, 0.5); }
+    .toast.error { background: linear-gradient(135deg, rgba(200, 40, 60, 0.9), rgba(113, 70, 184, 0.85)); border-color: rgba(255, 80, 80, 0.5); }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(8px); z-index: 200; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal-box { width: 300px; padding: 24px; border-radius: 24px; background: linear-gradient(145deg, rgba(37, 60, 120, 0.95), rgba(9, 13, 39, 0.98)); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); text-align: center; transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .modal-overlay.open .modal-box { transform: scale(1); }
+    .modal-box h2 { color: #fff; font-size: 1.2rem; margin-bottom: 16px; }
+    .modal-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #fff; font-size: 0.9rem; }
+    .modal-row:last-of-type { border-bottom: none; }
+    .toggle-switch { width: 48px; height: 26px; border-radius: 14px; background: rgba(255, 255, 255, 0.15); position: relative; cursor: pointer; transition: 0.25s; border: none; }
+    .toggle-switch.on { background: linear-gradient(135deg, #FF69C9, #7146B8); }
+    .toggle-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: 0.25s; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+    .toggle-switch.on::after { left: 25px; }
+    .modal-close { margin-top: 18px; width: 100%; padding: 10px; border-radius: 14px; border: none; background: linear-gradient(135deg, #FF69C9, #7146B8); color: #fff; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .modal-close:active { transform: scale(0.95); }
+    .victory-title { font-size: 2rem !important; color: #FFD27D !important; text-shadow: 0 0 24px rgba(255,210,125,.65); margin-bottom: 10px !important; }
+    .victory-text { color: rgba(255,255,255,.85); line-height: 1.9; margin-bottom: 16px; }
+    .particle { position: fixed; pointer-events: none; z-index: 150; border-radius: 50%; animation: particleBurst 0.8s ease-out forwards; }
+    @keyframes particleBurst { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0); } }
+    .glow-flash { position: fixed; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(255, 210, 125, 0.25), transparent 70%); z-index: 140; pointer-events: none; animation: flashOut 0.6s ease-out forwards; }
+    @keyframes flashOut { 0% { opacity: 1; } 100% { opacity: 0; } }
+    @media (max-width: 400px) { .game-wrap { padding: 8px 10px 6px; gap: 5px; } .verb-present { font-size: 1.3rem; } .slot { width: 32px; height: 42px; font-size: 1.1rem; } .wheel-container { max-width: 310px; } }
+    @media (min-height: 850px) { .verb-present { font-size: 1.85rem; } .slot { width: 42px; height: 52px; font-size: 1.4rem; } }
+    @media (min-width: 600px) { .game-wrap { border-radius: 32px; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6), 0 0 80px rgba(113, 70, 184, 0.15); background: radial-gradient(ellipse at 50% 0%, rgba(113, 70, 184, 0.2) 0%, rgba(9, 13, 39, 0.85) 70%); } }
+  </style>
+</head>
+<body>
+
+  <canvas id="cosmos-canvas"></canvas>
+
+  <div class="game-wrap">
+    <div class="top-bar">
+      <div class="logo">امرساز |   سازنده: امیرحسین جباری</div>
+      <div class="stat-group">
+        <div class="stat-pill"><span class="icon">🪙</span><span id="coinDisplay">0</span></div>
+        <div class="stat-pill"><span class="icon">⭐</span><span id="levelDisplay">1</span></div>
+        <button class="icon-btn" id="settingsBtn" aria-label="تنظیمات">⚙️</button>
+      </div>
+    </div>
+
+    <div class="progress-section">
+      <span class="stage-label" id="stageLabel">مرحله ۱</span>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="verb-panel">
+      <div class="panel-label">فعل مضارع مخاطب</div>
+      <div class="verb-present" id="verbPresent">—</div>
+      <div class="verb-meaning" id="verbMeaning">—</div>
+    </div>
+
+    <div class="answer-section" id="answerSection"></div>
+
+    <button class="random-btn" id="randomBtn"><span class="dice">🎲</span> انتخاب تصادفی</button>
+
+    <div class="wheel-section">
+      <div class="wheel-container" id="wheelContainer">
+        <canvas id="line-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-overlay" id="victoryModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h2 class="victory-title">🏆 برنده شدی!!</h2>
+      <p class="victory-text">آفرین! هر ۱۰ مرحله را با موفقیت تمام کردی.</p>
+      <button class="modal-close" id="playAgainBtn">بازی دوباره</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-box">
+      <h2>⚙️ تنظیمات</h2>
+      <div class="modal-row"><span>صدای بازی</span><button class="toggle-switch on" id="soundToggle"></button></div>
+      <div class="modal-row"><span>موسیقی پس‌زمینه</span><button class="toggle-switch on" id="musicToggle"></button></div>
+      <div class="modal-row"><span>امتیاز کل</span><span id="modalXP" style="color:#FFD27D;font-weight:700;">0 XP</span></div>
+      <div class="modal-row"><span>سکه</span><span id="modalCoins" style="color:#FFD27D;font-weight:700;">0</span></div>
+      <button class="modal-close" id="modalClose">بستن</button>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    'use strict';
+
+    /* ═══════════════════════════════════════════
+       COSMIC CANVAS BACKGROUND
+       ═══════════════════════════════════════════ */
+    const bgCanvas = document.getElementById('cosmos-canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    let bgW, bgH, stars = [], nebulae = [], planets = [];
+    let bgTime = 0;
+
+    function initBg() {
+      bgW = bgCanvas.width = window.innerWidth;
+      bgH = bgCanvas.height = window.innerHeight;
+
+      stars = [];
+      const starCount = Math.floor((bgW * bgH) / 3500);
+      for (let i = 0; i < starCount; i++) {
+        stars.push({ x: Math.random() * bgW, y: Math.random() * bgH, r: Math.random() * 1.8 + 0.3, twinkleSpeed: Math.random() * 0.02 + 0.005, phase: Math.random() * Math.PI * 2, hue: Math.random() > 0.7 ? 320 : (Math.random() > 0.5 ? 180 : 0), sat: Math.random() > 0.7 ? 70 : 0 });
+      }
+
+      nebulae = [
+        { x: bgW * 0.2, y: bgH * 0.3, r: bgW * 0.5, color: 'rgba(113,70,184,0.10)', speed: 0.0003, phase: 0 },
+        { x: bgW * 0.8, y: bgH * 0.6, r: bgW * 0.45, color: 'rgba(255,105,201,0.08)', speed: 0.0004, phase: 1 },
+        { x: bgW * 0.5, y: bgH * 0.1, r: bgW * 0.4, color: 'rgba(85,230,224,0.06)', speed: 0.00035, phase: 2 },
+        { x: bgW * 0.3, y: bgH * 0.8, r: bgW * 0.35, color: 'rgba(37,60,120,0.10)', speed: 0.00025, phase: 3 }
+      ];
+
+      planets = [
+        { x: bgW * 0.85, y: bgH * 0.15, r: 18, color1: '#7146B8', color2: '#253C78', speed: 0.0002, phase: 0 },
+        { x: bgW * 0.1, y: bgH * 0.7, r: 12, color1: '#FF69C9', color2: '#7146B8', speed: 0.0003, phase: 2 },
+        { x: bgW * 0.6, y: bgH * 0.9, r: 8, color1: '#55E6E0', color2: '#253C78', speed: 0.00025, phase: 4 }
+      ];
+    }
+
+    function drawBg() {
+      bgTime += 1;
+      bgCtx.clearRect(0, 0, bgW, bgH);
+
+      const grad = bgCtx.createRadialGradient(bgW * 0.5, bgH * 0.4, 0, bgW * 0.5, bgH * 0.5, bgW * 0.8);
+      grad.addColorStop(0, '#0e1535'); grad.addColorStop(0.5, '#090D27'); grad.addColorStop(1, '#050812');
+      bgCtx.fillStyle = grad; bgCtx.fillRect(0, 0, bgW, bgH);
+
+      bgCtx.save(); bgCtx.translate(bgW * 0.5, bgH * 0.5); bgCtx.rotate(-0.4);
+      const mwGrad = bgCtx.createLinearGradient(-bgW * 0.7, 0, bgW * 0.7, 0);
+      mwGrad.addColorStop(0, 'rgba(113,70,184,0)'); mwGrad.addColorStop(0.3, 'rgba(113,70,184,0.06)'); mwGrad.addColorStop(0.5, 'rgba(255,105,201,0.09)'); mwGrad.addColorStop(0.7, 'rgba(85,230,224,0.05)'); mwGrad.addColorStop(1, 'rgba(85,230,224,0)');
+      bgCtx.fillStyle = mwGrad; bgCtx.fillRect(-bgW, -bgH * 0.15, bgW * 2, bgH * 0.3);
+      bgCtx.restore();
+
+      nebulae.forEach((n) => {
+        const pulse = Math.sin(bgTime * n.speed + n.phase) * 0.3 + 0.7;
+        const nx = n.x + Math.sin(bgTime * n.speed * 0.5 + n.phase) * 30;
+        const ny = n.y + Math.cos(bgTime * n.speed * 0.5 + n.phase) * 20;
+        const ng = bgCtx.createRadialGradient(nx, ny, 0, nx, ny, n.r * pulse);
+        ng.addColorStop(0, n.color); ng.addColorStop(1, 'transparent');
+        bgCtx.fillStyle = ng; bgCtx.beginPath(); bgCtx.arc(nx, ny, n.r * pulse, 0, Math.PI * 2); bgCtx.fill();
+      });
+
+      planets.forEach(p => {
+        const px = p.x + Math.sin(bgTime * p.speed + p.phase) * 15;
+        const py = p.y + Math.cos(bgTime * p.speed * 0.7 + p.phase) * 10;
+        const pg = bgCtx.createRadialGradient(px - p.r * 0.3, py - p.r * 0.3, p.r * 0.1, px, py, p.r);
+        pg.addColorStop(0, p.color1); pg.addColorStop(1, p.color2);
+        bgCtx.globalAlpha = 0.5; bgCtx.fillStyle = pg; bgCtx.beginPath(); bgCtx.arc(px, py, p.r, 0, Math.PI * 2); bgCtx.fill(); bgCtx.globalAlpha = 1;
+        const glow = bgCtx.createRadialGradient(px, py, p.r * 0.8, px, py, p.r * 2.5);
+        glow.addColorStop(0, p.color1.replace(')', ',0.15)').replace('rgb', 'rgba')); glow.addColorStop(1, 'transparent');
+        bgCtx.fillStyle = glow; bgCtx.beginPath(); bgCtx.arc(px, py, p.r * 2.5, 0, Math.PI * 2); bgCtx.fill();
+      });
+
+      stars.forEach(s => {
+        const twinkle = Math.sin(bgTime * s.twinkleSpeed + s.phase) * 0.4 + 0.6;
+        const alpha = twinkle * 0.9;
+        bgCtx.fillStyle = s.sat > 0 ? `hsla(${s.hue}, ${s.sat}%, 75%, ${alpha})` : `rgba(255,255,255,${alpha})`;
+        bgCtx.beginPath(); bgCtx.arc(s.x, s.y, s.r * twinkle, 0, Math.PI * 2); bgCtx.fill();
+        if (s.r > 1.2) {
+          const sg = bgCtx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 4);
+          sg.addColorStop(0, s.sat > 0 ? `hsla(${s.hue}, ${s.sat}%, 70%, ${alpha * 0.4})` : `rgba(255,255,255,${alpha * 0.3})`);
+          sg.addColorStop(1, 'transparent'); bgCtx.fillStyle = sg; bgCtx.beginPath(); bgCtx.arc(s.x, s.y, s.r * 4, 0, Math.PI * 2); bgCtx.fill();
+        }
+      });
+
+      requestAnimationFrame(drawBg);
+    }
+
+    initBg(); drawBg();
+    window.addEventListener('resize', () => { initBg(); });
+
+    /* ═══════════════════════════════════════════
+       VERB DATABASE
+       ═══════════════════════════════════════════ */
+    const VERBS = [
+      { present: 'تَکْتُبُ', meaning: 'تو می‌نویسی (مذکر)', imperative: 'اُکْتُبْ', difficulty: 1 },
+      { present: 'تَکْتُبُ', meaning: 'تو می‌نویسی (مؤنث)', imperative: 'اُکْتُبِی', difficulty: 1 },
+      { present: 'تَکْتُبَانِ', meaning: 'شما دو نفر می‌نویسید', imperative: 'اُکْتُبَا', difficulty: 2 },
+      { present: 'تَکْتُبُونَ', meaning: 'شما می‌نویسید (مذکر)', imperative: 'اُکْتُبُوا', difficulty: 2 },
+      { present: 'تَکْتُبْنَ', meaning: 'شما می‌نویسید (مؤنث)', imperative: 'اُکْتُبْنَ', difficulty: 2 },
+      
+      { present: 'تَذْهَبُ', meaning: 'تو می‌روی (مذکر)', imperative: 'اِذْهَبْ', difficulty: 1 },
+      { present: 'تَذْهَبُ', meaning: 'تو می‌روی (مؤنث)', imperative: 'اِذْهَبِی', difficulty: 1 },
+      { present: 'تَذْهَبَانِ', meaning: 'شما دو نفر می‌روید', imperative: 'اِذْهَبَا', difficulty: 2 },
+      { present: 'تَذْهَبُونَ', meaning: 'شما می‌روید (مذکر)', imperative: 'اِذْهَبُوا', difficulty: 2 },
+      { present: 'تَذْهَبْنَ', meaning: 'شما می‌روید (مؤنث)', imperative: 'اِذْهَبْنَ', difficulty: 2 },
+      
+      { present: 'تَأْکُلُ', meaning: 'تو می‌خوری (مذکر)', imperative: 'أُکُلْ', difficulty: 1 },
+      { present: 'تَأْکُلُ', meaning: 'تو می‌خوری (مؤنث)', imperative: 'أُکُلِی', difficulty: 1 },
+      { present: 'تَأْکُلَانِ', meaning: 'شما دو نفر می‌خورید', imperative: 'أُکُلَا', difficulty: 2 },
+      { present: 'تَأْکُلُونَ', meaning: 'شما می‌خورید (مذکر)', imperative: 'أُکُلُوا', difficulty: 2 },
+      { present: 'تَأْکُلْنَ', meaning: 'شما می‌خورید (مؤنث)', imperative: 'أُکُلْنَ', difficulty: 2 },
+      
+      { present: 'تَتَعَلَّمُ', meaning: 'تو یاد می‌گیری (مذکر)', imperative: 'تَعَلَّمْ', difficulty: 2 },
+      { present: 'تَتَعَلَّمُ', meaning: 'تو یاد می‌گیری (مؤنث)', imperative: 'تَعَلَّمِی', difficulty: 2 },
+      { present: 'تَتَعَلَّمَانِ', meaning: 'شما دو نفر یاد می‌گیرید', imperative: 'تَعَلَّمَا', difficulty: 3 },
+      { present: 'تَتَعَلَّمُونَ', meaning: 'شما یاد می‌گیرید (مذکر)', imperative: 'تَعَلَّمُوا', difficulty: 3 },
+      { present: 'تَتَعَلَّمْنَ', meaning: 'شما یاد می‌گیرید (مؤنث)', imperative: 'تَعَلَّمْنَ', difficulty: 3 },
+
+      { present: 'تَجْلِسُونَ', meaning: 'شما می‌نشینید', imperative: 'اِجْلِسُوا', difficulty: 2 },
+      { present: 'تَشْرَبُونَ', meaning: 'شما می‌نوشید', imperative: 'اِشْرَبُوا', difficulty: 1 },
+      { present: 'تَلْعَبُونَ', meaning: 'شما بازی می‌کنید', imperative: 'اِلْعَبُوا', difficulty: 2 },
+      { present: 'تَفْتَحُونَ', meaning: 'شما باز می‌کنید', imperative: 'اِفْتَحُوا', difficulty: 2 },
+      { present: 'تَکْسِرُونَ', meaning: 'شما می‌شکنید', imperative: 'اِکْسِرُوا', difficulty: 1 },
+      { present: 'تَضْرِبُونَ', meaning: 'شما می‌زنید', imperative: 'اِضْرِبُوا', difficulty: 1 },
+      { present: 'تَنْظُرُونَ', meaning: 'شما نگاه می‌کنید', imperative: 'اُنْظُرُوا', difficulty: 3 },
+      { present: 'تَسْمَعُونَ', meaning: 'شما می‌شنوید', imperative: 'اِسْمَعُوا', difficulty: 1 },
+      { present: 'تَعْلَمُونَ', meaning: 'شما می‌دانید', imperative: 'اِعْلَمُوا', difficulty: 1 },
+      { present: 'تَفْهَمُونَ', meaning: 'شما می‌فهمید', imperative: 'اِفْهَمُوا', difficulty: 1 },
+      { present: 'تَحْفَظُونَ', meaning: 'شما حفظ می‌کنید', imperative: 'اِحْفَظُوا', difficulty: 2 },
+      { present: 'تَنْزِلُونَ', meaning: 'شما پایین می‌آیید', imperative: 'اِنْزِلُوا', difficulty: 3 },
+      { present: 'تَصْعَدُونَ', meaning: 'شما بالا می‌روید', imperative: 'اِصْعَدُوا', difficulty: 3 },
+      { present: 'تَرْکَبُونَ', meaning: 'شما سوار می‌شوید', imperative: 'اِرْکَبُوا', difficulty: 2 },
+      { present: 'تَکْتَسِبُونَ', meaning: 'شما کسب می‌کنید', imperative: 'اِکْتَسِبُوا', difficulty: 2 },
+      { present: 'تَشْکُرُونَ', meaning: 'شما تشکر می‌کنید', imperative: 'اُشْکُرُوا', difficulty: 2 },
+      { present: 'تَصْبِرُونَ', meaning: 'شما صبر می‌کنید', imperative: 'اِصْبِرُوا', difficulty: 2 },
+      { present: 'تَعْمَلُونَ', meaning: 'شما کار می‌کنید', imperative: 'اِعْمَلُوا', difficulty: 1 },
+      { present: 'تَذْکُرُونَ', meaning: 'شما یاد می‌کنید', imperative: 'اُذْکُرُوا', difficulty: 2 },
+      { present: 'تَفْعَلُونَ', meaning: 'شما انجام می‌دهید', imperative: 'اِفْعَلُوا', difficulty: 3 },
+      { present: 'تَرْجِعُونَ', meaning: 'شما برمی‌گردید', imperative: 'اِرْجِعُوا', difficulty: 2 },
+      { present: 'تَنْتَظِرُونَ', meaning: 'شما منتظر می‌مانید', imperative: 'اِنْتَظِرُوا', difficulty: 3 },
+      { present: 'تَسْتَمِعُونَ', meaning: 'شما گوش می‌دهید', imperative: 'اِسْتَمِعُوا', difficulty: 2 },
+      { present: 'تَحْتَرِمُونَ', meaning: 'شما احترام می‌گذارید', imperative: 'اِحْتَرِمُوا', difficulty: 3 },
+    ];
+
+    const DISTRACTOR_POOL = ['ا','ب','پ','ت','ث','ج','چ','ح','خ','د','ذ','ر','ز','ژ','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ک','گ','ل','م','ن','و','ه','ی','ء','آ','أ','ؤ','ئ'];
+
+    const GameState = { coins: 0, xp: 0, level: 1, stage: 1, streak: 0, currentVerb: null, selectedIndices: [], wheelLetters: [], answerSlots: [], isDragging: false, soundOn: true, musicOn: true, finished: false };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem('amrsaz_state');
+        if (saved) {
+          const d = JSON.parse(saved);
+          GameState.coins = d.coins || 0; GameState.xp = d.xp || 0; GameState.level = d.level || 1;
+          GameState.stage = d.stage || 1; GameState.streak = d.streak || 0;
+          GameState.finished = d.finished === true || GameState.stage > 10;
+          GameState.soundOn = d.soundOn !== false; GameState.musicOn = d.musicOn !== false;
+        }
+      } catch(e) { /* ignore */ }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('amrsaz_state', JSON.stringify({
+          coins: GameState.coins, xp: GameState.xp, level: GameState.level,
+          stage: GameState.stage, streak: GameState.streak, finished: GameState.finished,
+          soundOn: GameState.soundOn, musicOn: GameState.musicOn
+        }));
+      } catch(e) { /* ignore */ }
+    }
+
+    let audioCtx = null;
+    function initAudio() { if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} } if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); }
+    function playTone(freq, duration, type, gainVal, delay) {
+      if (!GameState.soundOn || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+        osc.type = type || 'sine'; osc.frequency.value = freq;
+        gain.gain.setValueAtTime(gainVal || 0.12, audioCtx.currentTime + (delay || 0));
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (delay || 0) + duration);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + (delay || 0)); osc.stop(audioCtx.currentTime + (delay || 0) + duration + 0.05);
+      } catch(e) {}
+    }
+    function sfxSelect() { playTone(880, 0.08, 'sine', 0.08); }
+    function sfxConnect() { playTone(1100, 0.1, 'triangle', 0.1); }
+    function sfxSuccess() { playTone(523, 0.15, 'sine', 0.12); playTone(659, 0.15, 'sine', 0.12, 0.1); playTone(784, 0.25, 'sine', 0.12, 0.2); playTone(1047, 0.35, 'sine', 0.10, 0.35); }
+    function sfxError() { playTone(220, 0.25, 'sawtooth', 0.08); playTone(180, 0.3, 'sawtooth', 0.06, 0.1); }
+    function sfxCoin() { playTone(1200, 0.08, 'sine', 0.1); playTone(1600, 0.12, 'sine', 0.08, 0.06); }
+    function sfxRandom() { playTone(400, 0.1, 'square', 0.06); playTone(600, 0.1, 'square', 0.06, 0.08); playTone(900, 0.1, 'square', 0.06, 0.16); playTone(1200, 0.2, 'triangle', 0.1, 0.24); }
+
+    const $ = (s) => document.querySelector(s);
+    const coinDisplay = $('#coinDisplay'); const levelDisplay = $('#levelDisplay'); const stageLabel = $('#stageLabel'); const progressFill = $('#progressFill');
+    const verbPresent = $('#verbPresent'); const verbMeaning = $('#verbMeaning'); const answerSection = $('#answerSection');
+    const wheelContainer = $('#wheelContainer'); const lineCanvas = $('#line-canvas'); const lineCtx = lineCanvas.getContext('2d');
+    const toast = $('#toast'); const settingsModal = $('#settingsModal'); const modalXP = $('#modalXP'); const modalCoins = $('#modalCoins');
+    const victoryModal = $('#victoryModal');
+
+    function updateUI() {
+      coinDisplay.textContent = GameState.coins; levelDisplay.textContent = GameState.level;
+      const completedStages = Math.min(GameState.stage - 1, 10);
+      stageLabel.textContent = GameState.finished ? 'پایان بازی' : `مرحله ${GameState.stage} از ۱۰`;
+      progressFill.style.width = `${(completedStages / 10) * 100}%`;
+      modalXP.textContent = `${GameState.xp} XP`; modalCoins.textContent = GameState.coins;
+      const st = $('#soundToggle'); const mt = $('#musicToggle');
+      if (st) st.classList.toggle('on', GameState.soundOn);
+      if (mt) mt.classList.toggle('on', GameState.musicOn);
+    }
+
+    function showToast(msg, type) { toast.textContent = msg; toast.className = 'toast show ' + (type || ''); clearTimeout(toast._tid); toast._tid = setTimeout(() => { toast.className = 'toast'; }, 1600); }
+    function flashScreen() { const el = document.createElement('div'); el.className = 'glow-flash'; document.body.appendChild(el); setTimeout(() => el.remove(), 600); }
+    function burstParticles(count, x, y, colors) {
+      colors = colors || ['#FF69C9', '#55E6E0', '#FFD27D', '#7146B8'];
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div'); p.className = 'particle'; const size = Math.random() * 8 + 3;
+        const angle = Math.random() * Math.PI * 2; const dist = Math.random() * 120 + 40;
+        p.style.width = size + 'px'; p.style.height = size + 'px';
+        p.style.left = x + 'px'; p.style.top = y + 'px';
+        p.style.background = colors[Math.floor(Math.random() * colors.length)];
+        p.style.setProperty('--dx', Math.cos(angle) * dist + 'px'); p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+        p.style.boxShadow = `0 0 10px ${p.style.background}`; document.body.appendChild(p);
+        setTimeout(() => p.remove(), 850);
+      }
+    }
+
+    /* ═══════════════════════════════════════════
+       SMART LETTER GENERATION (Clusters with Diacritics)
+       ═══════════════════════════════════════════ */
+    function generateWheelLetters(verb) {
+      const cleanStr = verb.imperative.replace(/[\s\u200c\u200d]/g, '');
+      // Cluster regex: matches a base character followed by any combining marks (diacritics)
+      const correctLetters = cleanStr.match(/[\u0600-\u06FF\u0750-\u077F][\u064B-\u0652\u0670]*/g) || [];
+
+      const correctCount = correctLetters.length;
+      let distractorCount;
+      if (correctCount <= 5) distractorCount = 3;
+      else if (correctCount <= 7) distractorCount = 4;
+      else distractorCount = 5;
+
+      // For distractors, we just use base letters (no diacritics needed for incorrect options)
+      const availablePool = DISTRACTOR_POOL.filter(l => !correctLetters.some(cluster => cluster.startsWith(l)));
+      const pool = availablePool.slice();
+      const distractors = [];
+      for (let i = 0; i < distractorCount && pool.length > 0; i++) {
+        const idx = Math.floor(Math.random() * pool.length);
+        distractors.push(pool[idx]);
+        pool.splice(idx, 1);
+      }
+
+      const allLetters = correctLetters.concat(distractors);
+      for (let i = allLetters.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [allLetters[i], allLetters[j]] = [allLetters[j], allLetters[i]];
+      }
+      return allLetters;
+    }
+
+    function selectVerb(verb) {
+      GameState.currentVerb = verb;
+      GameState.selectedIndices = [];
+      verbPresent.textContent = verb.present;
+      verbMeaning.textContent = `معنی: ${verb.meaning}`;
+      // Build slots based on the number of letter clusters (not raw string length)
+      const clusterCount = (verb.imperative.replace(/[\s\u200c\u200d]/g, '').match(/[\u0600-\u06FF\u0750-\u077F][\u064B-\u0652\u0670]*/g) || []).length;
+      buildAnswerSlots(clusterCount);
+      const wheelLetters = generateWheelLetters(verb);
+      GameState.wheelLetters = wheelLetters;
+      buildWheel(wheelLetters);
+      updateUI();
+    }
+
+    function buildAnswerSlots(count) {
+      answerSection.innerHTML = ''; GameState.answerSlots = [];
+      for (let i = 0; i < count; i++) {
+        const slot = document.createElement('div'); slot.className = 'slot'; slot.dataset.index = i;
+        answerSection.appendChild(slot); GameState.answerSlots.push(slot);
+      }
+    }
+
+    function buildWheel(letters) {
+      wheelContainer.querySelectorAll('.letter-btn').forEach(el => el.remove());
+      const count = letters.length;
+      const wheelRect = wheelContainer.getBoundingClientRect();
+      const w = wheelRect.width; const h = wheelRect.height;
+      const cx = w / 2; const cy = h / 2;
+      const radius = Math.min(w, h) * 0.35;
+
+      let btnSize;
+      if (count <= 7) btnSize = Math.min(w * 0.16, 58);
+      else if (count <= 10) btnSize = Math.min(w * 0.14, 52);
+      else if (count <= 14) btnSize = Math.min(w * 0.12, 46);
+      else btnSize = Math.min(w * 0.10, 40);
+
+      if (w < 340) btnSize = Math.min(btnSize, 46);
+      if (w < 300) btnSize = Math.min(btnSize, 40);
+
+      const half = btnSize / 2;
+      lineCanvas.width = w; lineCanvas.height = h;
+      lineCanvas.style.width = w + 'px'; lineCanvas.style.height = h + 'px';
+
+      letters.forEach((letter, i) => {
+        const angle = (Math.PI * 2 * i) / count - Math.PI / 2;
+        const x = cx + Math.cos(angle) * radius - half;
+        const y = cy + Math.sin(angle) * radius - half;
+
+        const btn = document.createElement('button');
+        btn.className = 'letter-btn'; btn.textContent = letter;
+        btn.dataset.index = i; btn.dataset.letter = letter;
+        btn.style.width = btnSize + 'px'; btn.style.height = btnSize + 'px';
+        btn.style.left = x + 'px'; btn.style.top = y + 'px';
+        btn.style.fontSize = (btnSize * 0.42) + 'px';
+        wheelContainer.appendChild(btn);
+      });
+
+      lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+    }
+
+    function getLetterButtons() { return Array.from(wheelContainer.querySelectorAll('.letter-btn')); }
+    function getButtonCenter(btn) {
+      const rect = btn.getBoundingClientRect(); const wheelRect = wheelContainer.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2 - wheelRect.left, y: rect.top + rect.height / 2 - wheelRect.top };
+    }
+
+    function drawLines(points, currentPointer) {
+      lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+      if (points.length === 0 && !currentPointer) return;
+
+      lineCtx.save();
+      lineCtx.strokeStyle = 'rgba(255,105,201,0.85)'; lineCtx.lineWidth = 5; lineCtx.lineCap = 'round'; lineCtx.lineJoin = 'round';
+      lineCtx.shadowColor = '#FF69C9'; lineCtx.shadowBlur = 18;
+
+      lineCtx.beginPath();
+      if (points.length > 0) {
+        lineCtx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) lineCtx.lineTo(points[i].x, points[i].y);
+      }
+      if (currentPointer) {
+        if (points.length === 0) lineCtx.moveTo(currentPointer.x, currentPointer.y);
+        lineCtx.lineTo(currentPointer.x, currentPointer.y);
+      }
+      lineCtx.stroke();
+
+      lineCtx.strokeStyle = 'rgba(255,210,125,0.3)'; lineCtx.lineWidth = 10; lineCtx.shadowBlur = 30;
+      lineCtx.beginPath();
+      if (points.length > 0) {
+        lineCtx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) lineCtx.lineTo(points[i].x, points[i].y);
+      }
+      if (currentPointer) {
+        if (points.length === 0) lineCtx.moveTo(currentPointer.x, currentPointer.y);
+        lineCtx.lineTo(currentPointer.x, currentPointer.y);
+      }
+      lineCtx.stroke();
+
+      points.forEach(p => {
+        lineCtx.fillStyle = '#FFD27D'; lineCtx.shadowColor = '#FFD27D'; lineCtx.shadowBlur = 12;
+        lineCtx.beginPath(); lineCtx.arc(p.x, p.y, 4, 0, Math.PI * 2); lineCtx.fill();
+      });
+
+      lineCtx.restore();
+    }
+
+    function clearSelection() {
+      GameState.selectedIndices = [];
+      getLetterButtons().forEach(b => b.classList.remove('selected', 'pressed'));
+      lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+    }
+
+    function updateSlotDisplay() {
+      const indices = GameState.selectedIndices;
+      GameState.answerSlots.forEach((slot, i) => {
+        if (i < indices.length) {
+          const btnIdx = indices[i];
+          const btn = getLetterButtons().find(b => parseInt(b.dataset.index) === btnIdx);
+          if (btn) { slot.textContent = btn.dataset.letter; slot.classList.add('filled'); }
+        } else { slot.textContent = ''; slot.classList.remove('filled'); }
+        slot.classList.remove('error');
+      });
+    }
+
+    function submitAnswer() {
+      if (GameState.finished) return;
+      const indices = GameState.selectedIndices; if (indices.length === 0) return;
+      const buttons = getLetterButtons(); let answer = '';
+      indices.forEach(idx => {
+        const btn = buttons.find(b => parseInt(b.dataset.index) === idx);
+        if (btn) answer += btn.dataset.letter;
+      });
+
+      // Normalize: remove spaces, ZWNJ, ZWJ, but KEEP diacritics for exact comparison
+      const normalize = (s) => s.replace(/[\s\u200c\u200d]/g, '').trim();
+      const correct = normalize(GameState.currentVerb.imperative);
+      const given = normalize(answer);
+
+      if (given === correct) handleCorrect(); else handleWrong();
+    }
+
+    function handleCorrect() {
+      sfxSuccess(); sfxCoin(); flashScreen();
+      GameState.answerSlots.forEach((slot, i) => {
+        setTimeout(() => {
+          slot.style.transform = 'scale(1.2)'; slot.style.borderColor = 'rgba(85,230,224,0.8)'; slot.style.boxShadow = '0 0 30px rgba(85,230,224,0.6)';
+          setTimeout(() => { slot.style.transform = 'scale(1.05)'; }, 200);
+        }, i * 60);
+      });
+      const rect = answerSection.getBoundingClientRect();
+      burstParticles(30, rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+      const baseCoins = 10 + GameState.currentVerb.difficulty * 5;
+      const streakBonus = GameState.streak * 3;
+      const earnedCoins = baseCoins + streakBonus;
+      const earnedXP = 15 + GameState.currentVerb.difficulty * 5 + GameState.streak * 5;
+
+      GameState.coins += earnedCoins; GameState.xp += earnedXP; GameState.streak += 1; GameState.stage += 1;
+      while (GameState.xp >= GameState.level * 100) { GameState.level += 1; }
+
+      if (GameState.stage > 10) {
+        GameState.finished = true;
+        GameState.stage = 11;
+        GameState.isDragging = false;
+        updateUI(); saveState();
+        showToast(`عالی بود! +${earnedCoins} سکه`, 'success');
+        const rect = answerSection.getBoundingClientRect();
+        setTimeout(() => {
+          const winRect = victoryModal.querySelector('.modal-box').getBoundingClientRect();
+          burstParticles(90, winRect.left + winRect.width / 2, winRect.top + winRect.height / 2);
+          victoryModal.classList.add('open');
+        }, 900);
+        return;
+      }
+
+      updateUI(); saveState();
+      showToast(`عالی بود! +${earnedCoins} سکه`, 'success');
+      setTimeout(() => { if (!GameState.finished) { const nextVerb = getRandomVerb(); selectVerb(nextVerb); } }, 1400);
+    }
+
+    function handleWrong() {
+      sfxError();
+      GameState.answerSlots.forEach((slot, i) => { if (i < GameState.selectedIndices.length) slot.classList.add('error'); });
+      showToast('اشتباه بود! دوباره تلاش کنید', 'error');
+      GameState.streak = 0;
+      setTimeout(() => { GameState.answerSlots.forEach(s => s.classList.remove('error')); clearSelection(); updateSlotDisplay(); }, 600);
+    }
+
+    function getRandomVerb() { let idx; do { idx = Math.floor(Math.random() * VERBS.length); } while (VERBS[idx] === GameState.currentVerb && VERBS.length > 1); return VERBS[idx]; }
+    function randomVerb() {
+      if (GameState.finished) return;
+      sfxRandom();
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:50;backdrop-filter:blur(6px);transition:opacity 0.3s;';
+      document.body.appendChild(overlay);
+      setTimeout(() => {
+        const v = getRandomVerb(); selectVerb(v);
+        overlay.style.opacity = '0'; setTimeout(() => overlay.remove(), 300);
+      }, 400);
+    }
+
+    function initGame() {
+      loadState(); updateUI();
+      if (GameState.finished) {
+        GameState.stage = 11; updateUI(); victoryModal.classList.add('open'); return;
+      }
+      const v = VERBS[Math.floor(Math.random() * VERBS.length)]; selectVerb(v);
+      setTimeout(() => { if (GameState.currentVerb) buildWheel(GameState.wheelLetters); }, 100);
+    }
+
+    function handlePointerDown(e) {
+      if (GameState.finished) return;
+      initAudio(); e.preventDefault();
+      const wheelRect = wheelContainer.getBoundingClientRect();
+      const isInsideWheel = e.clientX >= wheelRect.left && e.clientX <= wheelRect.right && e.clientY >= wheelRect.top && e.clientY <= wheelRect.bottom;
+      if (!isInsideWheel) return;
+      GameState.isDragging = true; GameState.selectedIndices = []; clearSelection();
+      const targetBtn = e.target.closest('.letter-btn');
+      if (targetBtn && !targetBtn.classList.contains('used')) {
+        const idx = parseInt(targetBtn.dataset.index);
+        GameState.selectedIndices.push(idx); targetBtn.classList.add('selected', 'pressed'); sfxSelect(); updateSlotDisplay();
+      }
+      wheelContainer.setPointerCapture(e.pointerId);
+      updateDragLine(e.clientX, e.clientY);
+    }
+
+    function handlePointerMove(e) {
+      if (GameState.finished || !GameState.isDragging) return; e.preventDefault();
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const letterBtn = el ? el.closest('.letter-btn') : null;
+      if (letterBtn && !letterBtn.classList.contains('used')) {
+        const idx = parseInt(letterBtn.dataset.index);
+        if (GameState.selectedIndices.length >= 2) {
+          const secondLast = GameState.selectedIndices[GameState.selectedIndices.length - 2];
+          if (secondLast === idx) {
+            const removed = GameState.selectedIndices.pop();
+            const removedBtn = getLetterButtons().find(b => parseInt(b.dataset.index) === removed);
+            if (removedBtn) removedBtn.classList.remove('selected', 'pressed');
+            sfxSelect(); updateSlotDisplay();
+          }
+        }
+        if (!GameState.selectedIndices.includes(idx)) {
+          GameState.selectedIndices.push(idx); letterBtn.classList.add('selected', 'pressed'); sfxConnect(); updateSlotDisplay();
+        }
+      }
+      updateDragLine(e.clientX, e.clientY);
+    }
+
+    function handlePointerUp(e) {
+      if (!GameState.isDragging) return; GameState.isDragging = false;
+      try { wheelContainer.releasePointerCapture(e.pointerId); } catch(ex) {}
+      getLetterButtons().forEach(b => b.classList.remove('pressed'));
+      const points = GameState.selectedIndices.map(idx => {
+        const btn = getLetterButtons().find(b => parseInt(b.dataset.index) === idx);
+        return btn ? getButtonCenter(btn) : null;
+      }).filter(Boolean);
+      drawLines(points, null);
+      if (GameState.selectedIndices.length > 0) setTimeout(() => submitAnswer(), 80);
+      else clearSelection();
+    }
+
+    function updateDragLine(clientX, clientY) {
+      const wheelRect = wheelContainer.getBoundingClientRect();
+      const currentPointer = { x: clientX - wheelRect.left, y: clientY - wheelRect.top };
+      const points = GameState.selectedIndices.map(idx => {
+        const btn = getLetterButtons().find(b => parseInt(b.dataset.index) === idx);
+        return btn ? getButtonCenter(btn) : null;
+      }).filter(Boolean);
+      drawLines(points, currentPointer);
+    }
+
+    wheelContainer.addEventListener('pointerdown', handlePointerDown, { passive: false });
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp, { passive: true });
+    window.addEventListener('pointercancel', handlePointerUp, { passive: true });
+    wheelContainer.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    $('#settingsBtn').addEventListener('click', () => { settingsModal.classList.add('open'); updateUI(); });
+    $('#modalClose').addEventListener('click', () => { settingsModal.classList.remove('open'); });
+    settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.remove('open'); });
+    $('#soundToggle').addEventListener('click', function() {
+      GameState.soundOn = !GameState.soundOn; this.classList.toggle('on', GameState.soundOn); saveState();
+      if (GameState.soundOn) { initAudio(); sfxSelect(); }
+    });
+    $('#musicToggle').addEventListener('click', function() { GameState.musicOn = !GameState.musicOn; this.classList.toggle('on', GameState.musicOn); saveState(); });
+    $('#randomBtn').addEventListener('click', () => { if (GameState.finished) return; initAudio(); randomVerb(); });
+    $('#playAgainBtn').addEventListener('click', () => {
+      GameState.stage = 1; GameState.streak = 0; GameState.finished = false;
+      GameState.currentVerb = null; GameState.selectedIndices = []; GameState.wheelLetters = [];
+      victoryModal.classList.remove('open'); clearSelection(); updateUI(); saveState();
+      selectVerb(VERBS[Math.floor(Math.random() * VERBS.length)]);
+    });
+
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { if (GameState.wheelLetters.length > 0) buildWheel(GameState.wheelLetters); }, 200);
+    });
+
+    initGame();
+
+  })();
+  </script>
+</body>
+</html>
