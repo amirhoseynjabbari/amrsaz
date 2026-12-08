@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>اَمرساز | بازی ساخت فعل امر</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #090D27; font-family: 'Vazirmatn', 'Segoe UI', Tahoma, system-ui, sans-serif; overflow: hidden; touch-action: none; }
+    @import url("https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.1.0/dist/font-face.css");
+    * { font-family: "Vazir", sans-serif !important; box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #090D27; font-family: "Vazir", sans-serif; overflow: hidden; touch-action: none; }
     #cosmos-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; display: block; }
     .game-wrap { position: relative; z-index: 5; width: 100%; max-width: 520px; height: 100vh; max-height: 920px; display: flex; flex-direction: column; padding: 12px 14px 10px; gap: 8px; overflow: hidden; background: radial-gradient(ellipse at 50% 0%, rgba(113, 70, 184, 0.15) 0%, transparent 70%); }
     .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; z-index: 10; }
@@ -24,6 +25,7 @@
     .verb-panel::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle at 30% 20%, rgba(255, 105, 201, 0.06), transparent 60%); pointer-events: none; }
     .panel-label { font-size: 0.65rem; font-weight: 600; color: rgba(255, 255, 255, 0.5); letter-spacing: 1px; margin-bottom: 4px; }
     .verb-present { font-size: 1.6rem; font-weight: 800; color: #fff; text-shadow: 0 0 24px rgba(255, 105, 201, 0.4), 0 2px 8px rgba(0, 0, 0, 0.4); line-height: 1.4; position: relative; z-index: 1; }
+    .verb-present .gender-tag { font-size: 0.55em; font-weight: 700; opacity: 0.85; color: #55E6E0; margin-right: 8px; text-shadow: 0 0 12px rgba(85, 230, 224, 0.5); }
     .verb-meaning { font-size: 0.82rem; color: rgba(255, 255, 255, 0.65); margin-top: 2px; font-weight: 500; position: relative; z-index: 1; }
     .answer-section { flex-shrink: 0; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; min-height: 52px; padding: 4px 0; }
     .slot { width: 38px; height: 48px; border-radius: 10px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04)); border: 1.5px solid rgba(255, 255, 255, 0.15); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 800; color: #fff; transition: 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1); position: relative; }
@@ -47,7 +49,7 @@
     .toast.error { background: linear-gradient(135deg, rgba(200, 40, 60, 0.9), rgba(113, 70, 184, 0.85)); border-color: rgba(255, 80, 80, 0.5); }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(8px); z-index: 200; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
     .modal-overlay.open { opacity: 1; pointer-events: all; }
-    .modal-box { width: 300px; padding: 24px; border-radius: 24px; background: linear-gradient(145deg, rgba(37, 60, 120, 0.95), rgba(9, 13, 39, 0.98)); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); text-align: center; transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .modal-box { width: 90vw; max-width: 400px; max-height: 90vh; overflow-y: auto; padding: 24px; border-radius: 24px; background: linear-gradient(145deg, rgba(37, 60, 120, 0.95), rgba(9, 13, 39, 0.98)); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); text-align: center; transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
     .modal-overlay.open .modal-box { transform: scale(1); }
     .modal-box h2 { color: #fff; font-size: 1.2rem; margin-bottom: 16px; }
     .modal-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #fff; font-size: 0.9rem; }
@@ -64,9 +66,58 @@
     @keyframes particleBurst { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0); } }
     .glow-flash { position: fixed; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(255, 210, 125, 0.25), transparent 70%); z-index: 140; pointer-events: none; animation: flashOut 0.6s ease-out forwards; }
     @keyframes flashOut { 0% { opacity: 1; } 100% { opacity: 0; } }
+    .report-container { max-height: 45vh; overflow-y: auto; margin: 12px 0; text-align: right; font-size: 0.8rem; }
+    .report-item { padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .report-item .verb-info { font-weight: 700; color: #FFD27D; margin-bottom: 4px; }
+    .report-item .answer-line { display: flex; gap: 8px; margin-top: 2px; }
+    .report-item .answer-line .label { color: rgba(255,255,255,0.6); }
+    .report-item .answer-line .value.correct { color: #55E6E0; }
+    .report-item .answer-line .value.wrong { color: #FF6B6B; }
     @media (max-width: 400px) { .game-wrap { padding: 8px 10px 6px; gap: 5px; } .verb-present { font-size: 1.3rem; } .slot { width: 32px; height: 42px; font-size: 1.1rem; } .wheel-container { max-width: 310px; } }
     @media (min-height: 850px) { .verb-present { font-size: 1.85rem; } .slot { width: 42px; height: 52px; font-size: 1.4rem; } }
     @media (min-width: 600px) { .game-wrap { border-radius: 32px; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6), 0 0 80px rgba(113, 70, 184, 0.15); background: radial-gradient(ellipse at 50% 0%, rgba(113, 70, 184, 0.2) 0%, rgba(9, 13, 39, 0.85) 70%); } }
+
+    /* PREMIUM GAME MENU */
+    body.menu-mode { overflow:hidden; }
+    body.menu-mode .game-wrap { display:none; }
+    .main-menu { position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; padding:22px; overflow:hidden;
+      background: radial-gradient(ellipse at 50% 30%, rgba(73,52,139,.45), transparent 55%), linear-gradient(145deg,#070b20,#101638 55%,#080b1d);
+      opacity:1; visibility:visible; transition:opacity .45s, visibility .45s; }
+    .main-menu.hidden { opacity:0; visibility:hidden; pointer-events:none; }
+    #settingsModal, #howModal { z-index: 430; }
+    .menu-grid { position:absolute; inset:0; opacity:.18; background-image:linear-gradient(rgba(120,150,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(120,150,255,.16) 1px,transparent 1px); background-size:48px 48px; mask-image:linear-gradient(to bottom,black,transparent 85%); }
+    .menu-orb { position:absolute; width: min(75vw,480px); aspect-ratio:1; border-radius:50%; filter:blur(2px); border:1px solid rgba(108,220,255,.12); box-shadow:0 0 90px rgba(117,75,220,.14),inset 0 0 70px rgba(85,230,224,.08); animation:orbFloat 9s ease-in-out infinite; }
+    .menu-orb:before,.menu-orb:after { content:""; position:absolute; inset:12%; border:1px solid rgba(255,105,201,.16); border-radius:50%; transform:rotateX(65deg) rotate(-25deg); }
+    .menu-orb:after { inset:25%; transform:rotateX(65deg) rotate(35deg); border-color:rgba(85,230,224,.18); }
+    @keyframes orbFloat { 50%{transform:translateY(-14px) rotate(8deg)} }
+    .menu-card { position:relative; z-index:2; width:min(100%,440px); padding:34px 28px 26px; text-align:center; border-radius:30px;
+      background:linear-gradient(155deg,rgba(31,43,91,.82),rgba(9,14,39,.88)); border:1px solid rgba(255,255,255,.14);
+      box-shadow:0 30px 100px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12); backdrop-filter:blur(22px); }
+    .menu-emblem { width:88px;height:88px;margin:0 auto 15px;border-radius:26px;display:grid;place-items:center;font-size:43px;
+      background:linear-gradient(145deg,rgba(255,105,201,.25),rgba(85,230,224,.15));border:1px solid rgba(255,255,255,.22);
+      box-shadow:0 0 45px rgba(255,105,201,.18),inset 0 1px 0 rgba(255,255,255,.2); transform:rotate(-7deg); }
+    .menu-kicker { color:#55E6E0;font-size:.72rem;font-weight:800;letter-spacing:3px;margin-bottom:8px; }
+    .menu-title { font-size:clamp(2.6rem,10vw,4rem);line-height:1.15;font-weight:1000;letter-spacing:-2px;
+      background:linear-gradient(120deg,#fff 15%,#ff8bd5 48%,#55e6e0 90%);-webkit-background-clip:text;background-clip:text;color:transparent;
+      filter:drop-shadow(0 5px 20px rgba(255,105,201,.22)); }
+    .menu-subtitle { color:rgba(255,255,255,.68);font-size:.92rem;margin:10px 0 25px;line-height:1.9; }
+    .menu-actions { display:grid;gap:11px; }
+    .menu-btn { position:relative;overflow:hidden;width:100%;padding:14px 18px;border-radius:16px;border:1px solid rgba(255,255,255,.13);
+      color:#fff;font:800 .98rem inherit; font-family:inherit;cursor:pointer;transition:transform .2s,filter .2s,box-shadow .2s; }
+    .menu-btn:active { transform:scale(.97); }
+    .menu-btn.primary { background:linear-gradient(100deg,#ff5ebd,#8755e8 58%,#477ee8);box-shadow:0 10px 30px rgba(168,79,219,.3);border-color:rgba(255,255,255,.28); }
+    .menu-btn.secondary { background:rgba(255,255,255,.065);backdrop-filter:blur(10px); }
+    .menu-btn:hover { filter:brightness(1.13);box-shadow:0 10px 30px rgba(85,230,224,.12); }
+    .menu-btn .btn-icon { display:inline-block;margin-left:9px;font-size:1.15rem;vertical-align:-2px; }
+    .menu-footer { display:flex;justify-content:center;gap:18px;margin-top:22px;color:rgba(255,255,255,.42);font-size:.7rem; }
+    .menu-footer span { display:flex;align-items:center;gap:5px; }
+    .menu-version { margin-top:17px;color:rgba(255,255,255,.25);font-size:.62rem;letter-spacing:1.5px; }
+    .menu-instructions { color:rgba(255,255,255,.78);line-height:2;text-align:right;font-size:.88rem;margin:8px 0 15px; }
+    .menu-instructions li { margin:5px 0; }
+    .game-menu-btn { width:34px;height:34px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font-size:1rem;cursor:pointer; }
+    @media(max-width:420px){.menu-card{padding:28px 20px 22px}.menu-emblem{width:76px;height:76px;font-size:36px}.menu-subtitle{margin-bottom:20px}}
+    @media(prefers-reduced-motion:reduce){.menu-orb{animation:none}.main-menu{transition:none}}
+
   </style>
 </head>
 <body>
@@ -75,10 +126,11 @@
 
   <div class="game-wrap">
     <div class="top-bar">
-      <div class="logo">امرساز |   سازنده: امیرحسین جباری</div>
+      <div class="logo">امرساز |   سازنده: </div>
       <div class="stat-group">
         <div class="stat-pill"><span class="icon">🪙</span><span id="coinDisplay">0</span></div>
         <div class="stat-pill"><span class="icon">⭐</span><span id="levelDisplay">1</span></div>
+        <button class="game-menu-btn" id="backMenuBtn" aria-label="بازگشت به منو">☰</button>
         <button class="icon-btn" id="settingsBtn" aria-label="تنظیمات">⚙️</button>
       </div>
     </div>
@@ -105,12 +157,44 @@
     </div>
   </div>
 
+
+  <section class="main-menu" id="mainMenu" aria-label="منوی اصلی">
+    <div class="menu-grid"></div><div class="menu-orb"></div>
+    <div class="menu-card">
+      <div class="menu-emblem">✦</div>
+      <div class="menu-kicker">ARABIC • WORD QUEST</div>
+      <h1 class="menu-title">اَمرساز</h1>
+      <p class="menu-subtitle">ماجراجوییِ ساخت فعل امر<br>دانشت را به چالش بکش و مرحله‌به‌مرحله پیش برو!</p>
+      <div class="menu-actions">
+        <button class="menu-btn primary" id="menuContinue"><span class="btn-icon">▶</span> ادامه بازی</button>
+        <button class="menu-btn secondary" id="menuNew"><span class="btn-icon">⚡</span> شروع بازی جدید</button>
+        <button class="menu-btn secondary" id="menuHow"><span class="btn-icon">✧</span> راهنمای بازی</button>
+        <button class="menu-btn secondary" id="menuSettings"><span class="btn-icon">⚙</span> تنظیمات</button>
+      </div>
+      <div class="menu-footer"><span>🏆 ۱۰ مرحله</span><span>🪙 جایزه و سکه</span><span>✦ آموزش عربی</span></div>
+      <div class="menu-version">LEARN • PLAY • LEVEL UP</div>
+    </div>
+  </section>
+  <div class="modal-overlay" id="howModal">
+    <div class="modal-box">
+      <h2>✦ راهنمای بازی</h2>
+      <ol class="menu-instructions">
+        <li>فعل مضارع و معنی آن را در بالای صفحه بخوان.</li>
+        <li>حروف درست را روی چرخ حروف، به ترتیب به هم وصل کن.</li>
+        <li>با ساختن فعل امر صحیح، سکه و امتیاز بگیر.</li>
+        <li>۱۰ مرحله را کامل کن و رکوردت را ثبت کن!</li>
+      </ol>
+      <button class="modal-close" id="howClose">متوجه شدم</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <div class="modal-overlay" id="victoryModal" role="dialog" aria-modal="true">
     <div class="modal-box">
       <h2 class="victory-title">🏆 برنده شدی!!</h2>
       <p class="victory-text">آفرین! هر ۱۰ مرحله را با موفقیت تمام کردی.</p>
+      <div class="report-container" id="reportContainer"></div>
       <button class="modal-close" id="playAgainBtn">بازی دوباره</button>
     </div>
   </div>
@@ -215,62 +299,237 @@
     window.addEventListener('resize', () => { initBg(); });
 
     /* ═══════════════════════════════════════════
-       VERB DATABASE
+       VERB DATABASE (فقط افعال ثلاثی مجرد صحیح)
        ═══════════════════════════════════════════ */
     const VERBS = [
-      { present: 'تَکْتُبُ', meaning: 'تو می‌نویسی (مذکر)', imperative: 'اُکْتُبْ', difficulty: 1 },
-      { present: 'تَکْتُبُ', meaning: 'تو می‌نویسی (مؤنث)', imperative: 'اُکْتُبِی', difficulty: 1 },
-      { present: 'تَکْتُبَانِ', meaning: 'شما دو نفر می‌نویسید', imperative: 'اُکْتُبَا', difficulty: 2 },
-      { present: 'تَکْتُبُونَ', meaning: 'شما می‌نویسید (مذکر)', imperative: 'اُکْتُبُوا', difficulty: 2 },
-      { present: 'تَکْتُبْنَ', meaning: 'شما می‌نویسید (مؤنث)', imperative: 'اُکْتُبْنَ', difficulty: 2 },
-      
-      { present: 'تَذْهَبُ', meaning: 'تو می‌روی (مذکر)', imperative: 'اِذْهَبْ', difficulty: 1 },
-      { present: 'تَذْهَبُ', meaning: 'تو می‌روی (مؤنث)', imperative: 'اِذْهَبِی', difficulty: 1 },
-      { present: 'تَذْهَبَانِ', meaning: 'شما دو نفر می‌روید', imperative: 'اِذْهَبَا', difficulty: 2 },
-      { present: 'تَذْهَبُونَ', meaning: 'شما می‌روید (مذکر)', imperative: 'اِذْهَبُوا', difficulty: 2 },
-      { present: 'تَذْهَبْنَ', meaning: 'شما می‌روید (مؤنث)', imperative: 'اِذْهَبْنَ', difficulty: 2 },
-      
-      { present: 'تَأْکُلُ', meaning: 'تو می‌خوری (مذکر)', imperative: 'أُکُلْ', difficulty: 1 },
-      { present: 'تَأْکُلُ', meaning: 'تو می‌خوری (مؤنث)', imperative: 'أُکُلِی', difficulty: 1 },
-      { present: 'تَأْکُلَانِ', meaning: 'شما دو نفر می‌خورید', imperative: 'أُکُلَا', difficulty: 2 },
-      { present: 'تَأْکُلُونَ', meaning: 'شما می‌خورید (مذکر)', imperative: 'أُکُلُوا', difficulty: 2 },
-      { present: 'تَأْکُلْنَ', meaning: 'شما می‌خورید (مؤنث)', imperative: 'أُکُلْنَ', difficulty: 2 },
-      
-      { present: 'تَتَعَلَّمُ', meaning: 'تو یاد می‌گیری (مذکر)', imperative: 'تَعَلَّمْ', difficulty: 2 },
-      { present: 'تَتَعَلَّمُ', meaning: 'تو یاد می‌گیری (مؤنث)', imperative: 'تَعَلَّمِی', difficulty: 2 },
-      { present: 'تَتَعَلَّمَانِ', meaning: 'شما دو نفر یاد می‌گیرید', imperative: 'تَعَلَّمَا', difficulty: 3 },
-      { present: 'تَتَعَلَّمُونَ', meaning: 'شما یاد می‌گیرید (مذکر)', imperative: 'تَعَلَّمُوا', difficulty: 3 },
-      { present: 'تَتَعَلَّمْنَ', meaning: 'شما یاد می‌گیرید (مؤنث)', imperative: 'تَعَلَّمْنَ', difficulty: 3 },
+      // ۱. ک ت ب
+      { present: 'تَكْتُبُ', meaning: 'تو می‌نویسی (مذکر)', imperative: 'اُكْتُبْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَكْتُبِينَ', meaning: 'تو می‌نویسی (مؤنث)', imperative: 'اُكْتُبِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَكْتُبَانِ', meaning: 'شما دو نفر می‌نویسید', imperative: 'اُكْتُبَا', difficulty: 2, gender: null },
+      { present: 'تَكْتُبُونَ', meaning: 'شما می‌نویسید (مذکر)', imperative: 'اُكْتُبُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَكْتُبْنَ', meaning: 'شما می‌نویسید (مؤنث)', imperative: 'اُكْتُبْنَ', difficulty: 2, gender: 'مؤنث' },
 
-      { present: 'تَجْلِسُونَ', meaning: 'شما می‌نشینید', imperative: 'اِجْلِسُوا', difficulty: 2 },
-      { present: 'تَشْرَبُونَ', meaning: 'شما می‌نوشید', imperative: 'اِشْرَبُوا', difficulty: 1 },
-      { present: 'تَلْعَبُونَ', meaning: 'شما بازی می‌کنید', imperative: 'اِلْعَبُوا', difficulty: 2 },
-      { present: 'تَفْتَحُونَ', meaning: 'شما باز می‌کنید', imperative: 'اِفْتَحُوا', difficulty: 2 },
-      { present: 'تَکْسِرُونَ', meaning: 'شما می‌شکنید', imperative: 'اِکْسِرُوا', difficulty: 1 },
-      { present: 'تَضْرِبُونَ', meaning: 'شما می‌زنید', imperative: 'اِضْرِبُوا', difficulty: 1 },
-      { present: 'تَنْظُرُونَ', meaning: 'شما نگاه می‌کنید', imperative: 'اُنْظُرُوا', difficulty: 3 },
-      { present: 'تَسْمَعُونَ', meaning: 'شما می‌شنوید', imperative: 'اِسْمَعُوا', difficulty: 1 },
-      { present: 'تَعْلَمُونَ', meaning: 'شما می‌دانید', imperative: 'اِعْلَمُوا', difficulty: 1 },
-      { present: 'تَفْهَمُونَ', meaning: 'شما می‌فهمید', imperative: 'اِفْهَمُوا', difficulty: 1 },
-      { present: 'تَحْفَظُونَ', meaning: 'شما حفظ می‌کنید', imperative: 'اِحْفَظُوا', difficulty: 2 },
-      { present: 'تَنْزِلُونَ', meaning: 'شما پایین می‌آیید', imperative: 'اِنْزِلُوا', difficulty: 3 },
-      { present: 'تَصْعَدُونَ', meaning: 'شما بالا می‌روید', imperative: 'اِصْعَدُوا', difficulty: 3 },
-      { present: 'تَرْکَبُونَ', meaning: 'شما سوار می‌شوید', imperative: 'اِرْکَبُوا', difficulty: 2 },
-      { present: 'تَکْتَسِبُونَ', meaning: 'شما کسب می‌کنید', imperative: 'اِکْتَسِبُوا', difficulty: 2 },
-      { present: 'تَشْکُرُونَ', meaning: 'شما تشکر می‌کنید', imperative: 'اُشْکُرُوا', difficulty: 2 },
-      { present: 'تَصْبِرُونَ', meaning: 'شما صبر می‌کنید', imperative: 'اِصْبِرُوا', difficulty: 2 },
-      { present: 'تَعْمَلُونَ', meaning: 'شما کار می‌کنید', imperative: 'اِعْمَلُوا', difficulty: 1 },
-      { present: 'تَذْکُرُونَ', meaning: 'شما یاد می‌کنید', imperative: 'اُذْکُرُوا', difficulty: 2 },
-      { present: 'تَفْعَلُونَ', meaning: 'شما انجام می‌دهید', imperative: 'اِفْعَلُوا', difficulty: 3 },
-      { present: 'تَرْجِعُونَ', meaning: 'شما برمی‌گردید', imperative: 'اِرْجِعُوا', difficulty: 2 },
-      { present: 'تَنْتَظِرُونَ', meaning: 'شما منتظر می‌مانید', imperative: 'اِنْتَظِرُوا', difficulty: 3 },
-      { present: 'تَسْتَمِعُونَ', meaning: 'شما گوش می‌دهید', imperative: 'اِسْتَمِعُوا', difficulty: 2 },
-      { present: 'تَحْتَرِمُونَ', meaning: 'شما احترام می‌گذارید', imperative: 'اِحْتَرِمُوا', difficulty: 3 },
+      // ۲. ذ ه ب
+      { present: 'تَذْهَبُ', meaning: 'تو می‌روی (مذکر)', imperative: 'اِذْهَبْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَذْهَبِينَ', meaning: 'تو می‌روی (مؤنث)', imperative: 'اِذْهَبِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَذْهَبَانِ', meaning: 'شما دو نفر می‌روید', imperative: 'اِذْهَبَا', difficulty: 2, gender: null },
+      { present: 'تَذْهَبُونَ', meaning: 'شما می‌روید (مذکر)', imperative: 'اِذْهَبُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَذْهَبْنَ', meaning: 'شما می‌روید (مؤنث)', imperative: 'اِذْهَبْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۳. ج ل س
+      { present: 'تَجْلِسُ', meaning: 'تو می‌نشینی (مذکر)', imperative: 'اِجْلِسْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَجْلِسِينَ', meaning: 'تو می‌نشینی (مؤنث)', imperative: 'اِجْلِسِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَجْلِسَانِ', meaning: 'شما دو نفر می‌نشینید', imperative: 'اِجْلِسَا', difficulty: 2, gender: null },
+      { present: 'تَجْلِسُونَ', meaning: 'شما می‌نشینید (مذکر)', imperative: 'اِجْلِسُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَجْلِسْنَ', meaning: 'شما می‌نشینید (مؤنث)', imperative: 'اِجْلِسْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۴. ش ر ب
+      { present: 'تَشْرَبُ', meaning: 'تو می‌نوشی (مذکر)', imperative: 'اِشْرَبْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَشْرَبِينَ', meaning: 'تو می‌نوشی (مؤنث)', imperative: 'اِشْرَبِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَشْرَبَانِ', meaning: 'شما دو نفر می‌نوشید', imperative: 'اِشْرَبَا', difficulty: 2, gender: null },
+      { present: 'تَشْرَبُونَ', meaning: 'شما می‌نوشید (مذکر)', imperative: 'اِشْرَبُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَشْرَبْنَ', meaning: 'شما می‌نوشید (مؤنث)', imperative: 'اِشْرَبْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۵. ل ع ب
+      { present: 'تَلْعَبُ', meaning: 'تو بازی می‌کنی (مذکر)', imperative: 'اِلْعَبْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَلْعَبِينَ', meaning: 'تو بازی می‌کنی (مؤنث)', imperative: 'اِلْعَبِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَلْعَبَانِ', meaning: 'شما دو نفر بازی می‌کنید', imperative: 'اِلْعَبَا', difficulty: 2, gender: null },
+      { present: 'تَلْعَبُونَ', meaning: 'شما بازی می‌کنید (مذکر)', imperative: 'اِلْعَبُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَلْعَبْنَ', meaning: 'شما بازی می‌کنید (مؤنث)', imperative: 'اِلْعَبْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۶. ف ت ح
+      { present: 'تَفْتَحُ', meaning: 'تو باز می‌کنی (مذکر)', imperative: 'اِفْتَحْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَفْتَحِينَ', meaning: 'تو باز می‌کنی (مؤنث)', imperative: 'اِفْتَحِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَفْتَحَانِ', meaning: 'شما دو نفر باز می‌کنید', imperative: 'اِفْتَحَا', difficulty: 2, gender: null },
+      { present: 'تَفْتَحُونَ', meaning: 'شما باز می‌کنید (مذکر)', imperative: 'اِفْتَحُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَفْتَحْنَ', meaning: 'شما باز می‌کنید (مؤنث)', imperative: 'اِفْتَحْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۷. ک س ر
+      { present: 'تَكْسِرُ', meaning: 'تو می‌شکنی (مذکر)', imperative: 'اِكْسِرْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَكْسِرِينَ', meaning: 'تو می‌شکنی (مؤنث)', imperative: 'اِكْسِرِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَكْسِرَانِ', meaning: 'شما دو نفر می‌شکنید', imperative: 'اِكْسِرَا', difficulty: 2, gender: null },
+      { present: 'تَكْسِرُونَ', meaning: 'شما می‌شکنید (مذکر)', imperative: 'اِكْسِرُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَكْسِرْنَ', meaning: 'شما می‌شکنید (مؤنث)', imperative: 'اِكْسِرْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۸. ض ر ب
+      { present: 'تَضْرِبُ', meaning: 'تو می‌زنی (مذکر)', imperative: 'اِضْرِبْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَضْرِبِينَ', meaning: 'تو می‌زنی (مؤنث)', imperative: 'اِضْرِبِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَضْرِبَانِ', meaning: 'شما دو نفر می‌زنید', imperative: 'اِضْرِبَا', difficulty: 2, gender: null },
+      { present: 'تَضْرِبُونَ', meaning: 'شما می‌زنید (مذکر)', imperative: 'اِضْرِبُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَضْرِبْنَ', meaning: 'شما می‌زنید (مؤنث)', imperative: 'اِضْرِبْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۹. ن ظ ر
+      { present: 'تَنْظُرُ', meaning: 'تو نگاه می‌کنی (مذکر)', imperative: 'اُنْظُرْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَنْظُرِينَ', meaning: 'تو نگاه می‌کنی (مؤنث)', imperative: 'اُنْظُرِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَنْظُرَانِ', meaning: 'شما دو نفر نگاه می‌کنید', imperative: 'اُنْظُرَا', difficulty: 2, gender: null },
+      { present: 'تَنْظُرُونَ', meaning: 'شما نگاه می‌کنید (مذکر)', imperative: 'اُنْظُرُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَنْظُرْنَ', meaning: 'شما نگاه می‌کنید (مؤنث)', imperative: 'اُنْظُرْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۱۰. س م ع
+      { present: 'تَسْمَعُ', meaning: 'تو می‌شنوی (مذکر)', imperative: 'اِسْمَعْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَسْمَعِينَ', meaning: 'تو می‌شنوی (مؤنث)', imperative: 'اِسْمَعِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَسْمَعَانِ', meaning: 'شما دو نفر می‌شنوید', imperative: 'اِسْمَعَا', difficulty: 2, gender: null },
+      { present: 'تَسْمَعُونَ', meaning: 'شما می‌شنوید (مذکر)', imperative: 'اِسْمَعُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَسْمَعْنَ', meaning: 'شما می‌شنوید (مؤنث)', imperative: 'اِسْمَعْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۱۱. ع ل م
+      { present: 'تَعْلَمُ', meaning: 'تو می‌دانی (مذکر)', imperative: 'اِعْلَمْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَعْلَمِينَ', meaning: 'تو می‌دانی (مؤنث)', imperative: 'اِعْلَمِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَعْلَمَانِ', meaning: 'شما دو نفر می‌دانید', imperative: 'اِعْلَمَا', difficulty: 2, gender: null },
+      { present: 'تَعْلَمُونَ', meaning: 'شما می‌دانید (مذکر)', imperative: 'اِعْلَمُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَعْلَمْنَ', meaning: 'شما می‌دانید (مؤنث)', imperative: 'اِعْلَمْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۱۲. ف ه م
+      { present: 'تَفْهَمُ', meaning: 'تو می‌فهمی (مذکر)', imperative: 'اِفْهَمْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَفْهَمِينَ', meaning: 'تو می‌فهمی (مؤنث)', imperative: 'اِفْهَمِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَفْهَمَانِ', meaning: 'شما دو نفر می‌فهمید', imperative: 'اِفْهَمَا', difficulty: 2, gender: null },
+      { present: 'تَفْهَمُونَ', meaning: 'شما می‌فهمید (مذکر)', imperative: 'اِفْهَمُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَفْهَمْنَ', meaning: 'شما می‌فهمید (مؤنث)', imperative: 'اِفْهَمْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۱۳. ح ف ظ
+      { present: 'تَحْفَظُ', meaning: 'تو حفظ می‌کنی (مذکر)', imperative: 'اِحْفَظْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَحْفَظِينَ', meaning: 'تو حفظ می‌کنی (مؤنث)', imperative: 'اِحْفَظِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَحْفَظَانِ', meaning: 'شما دو نفر حفظ می‌کنید', imperative: 'اِحْفَظَا', difficulty: 2, gender: null },
+      { present: 'تَحْفَظُونَ', meaning: 'شما حفظ می‌کنید (مذکر)', imperative: 'اِحْفَظُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَحْفَظْنَ', meaning: 'شما حفظ می‌کنید (مؤنث)', imperative: 'اِحْفَظْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۱۴. ن ز ل
+      { present: 'تَنْزِلُ', meaning: 'تو پایین می‌آیی (مذکر)', imperative: 'اِنْزِلْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَنْزِلِينَ', meaning: 'تو پایین می‌آیی (مؤنث)', imperative: 'اِنْزِلِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَنْزِلَانِ', meaning: 'شما دو نفر پایین می‌آیید', imperative: 'اِنْزِلَا', difficulty: 2, gender: null },
+      { present: 'تَنْزِلُونَ', meaning: 'شما پایین می‌آیید (مذکر)', imperative: 'اِنْزِلُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَنْزِلْنَ', meaning: 'شما پایین می‌آیید (مؤنث)', imperative: 'اِنْزِلْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۱۵. ص ع د
+      { present: 'تَصْعَدُ', meaning: 'تو بالا می‌روی (مذکر)', imperative: 'اِصْعَدْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَصْعَدِينَ', meaning: 'تو بالا می‌روی (مؤنث)', imperative: 'اِصْعَدِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَصْعَدَانِ', meaning: 'شما دو نفر بالا می‌روید', imperative: 'اِصْعَدَا', difficulty: 2, gender: null },
+      { present: 'تَصْعَدُونَ', meaning: 'شما بالا می‌روید (مذکر)', imperative: 'اِصْعَدُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَصْعَدْنَ', meaning: 'شما بالا می‌روید (مؤنث)', imperative: 'اِصْعَدْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۱۶. ر ک ب
+      { present: 'تَرْكَبُ', meaning: 'تو سوار می‌شوی (مذکر)', imperative: 'اِرْكَبْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَرْكَبِينَ', meaning: 'تو سوار می‌شوی (مؤنث)', imperative: 'اِرْكَبِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَرْكَبَانِ', meaning: 'شما دو نفر سوار می‌شوید', imperative: 'اِرْكَبَا', difficulty: 2, gender: null },
+      { present: 'تَرْكَبُونَ', meaning: 'شما سوار می‌شوید (مذکر)', imperative: 'اِرْكَبُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَرْكَبْنَ', meaning: 'شما سوار می‌شوید (مؤنث)', imperative: 'اِرْكَبْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۱۷. ش ک ر
+      { present: 'تَشْكُرُ', meaning: 'تو تشکر می‌کنی (مذکر)', imperative: 'اُشْكُرْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَشْكُرِينَ', meaning: 'تو تشکر می‌کنی (مؤنث)', imperative: 'اُشْكُرِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَشْكُرَانِ', meaning: 'شما دو نفر تشکر می‌کنید', imperative: 'اُشْكُرَا', difficulty: 2, gender: null },
+      { present: 'تَشْكُرُونَ', meaning: 'شما تشکر می‌کنید (مذکر)', imperative: 'اُشْكُرُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَشْكُرْنَ', meaning: 'شما تشکر می‌کنید (مؤنث)', imperative: 'اُشْكُرْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۱۸. ص ب ر
+      { present: 'تَصْبِرُ', meaning: 'تو صبر می‌کنی (مذکر)', imperative: 'اِصْبِرْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَصْبِرِينَ', meaning: 'تو صبر می‌کنی (مؤنث)', imperative: 'اِصْبِرِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَصْبِرَانِ', meaning: 'شما دو نفر صبر می‌کنید', imperative: 'اِصْبِرَا', difficulty: 2, gender: null },
+      { present: 'تَصْبِرُونَ', meaning: 'شما صبر می‌کنید (مذکر)', imperative: 'اِصْبِرُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَصْبِرْنَ', meaning: 'شما صبر می‌کنید (مؤنث)', imperative: 'اِصْبِرْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۱۹. ع م ل
+      { present: 'تَعْمَلُ', meaning: 'تو کار می‌کنی (مذکر)', imperative: 'اِعْمَلْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَعْمَلِينَ', meaning: 'تو کار می‌کنی (مؤنث)', imperative: 'اِعْمَلِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَعْمَلَانِ', meaning: 'شما دو نفر کار می‌کنید', imperative: 'اِعْمَلَا', difficulty: 2, gender: null },
+      { present: 'تَعْمَلُونَ', meaning: 'شما کار می‌کنید (مذکر)', imperative: 'اِعْمَلُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَعْمَلْنَ', meaning: 'شما کار می‌کنید (مؤنث)', imperative: 'اِعْمَلْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۲۰. ذ ک ر
+      { present: 'تَذْكُرُ', meaning: 'تو یاد می‌کنی (مذکر)', imperative: 'اُذْكُرْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَذْكُرِينَ', meaning: 'تو یاد می‌کنی (مؤنث)', imperative: 'اُذْكُرِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَذْكُرَانِ', meaning: 'شما دو نفر یاد می‌کنید', imperative: 'اُذْكُرَا', difficulty: 2, gender: null },
+      { present: 'تَذْكُرُونَ', meaning: 'شما یاد می‌کنید (مذکر)', imperative: 'اُذْكُرُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَذْكُرْنَ', meaning: 'شما یاد می‌کنید (مؤنث)', imperative: 'اُذْكُرْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۲۱. ف ع ل
+      { present: 'تَفْعَلُ', meaning: 'تو انجام می‌دهی (مذکر)', imperative: 'اِفْعَلْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَفْعَلِينَ', meaning: 'تو انجام می‌دهی (مؤنث)', imperative: 'اِفْعَلِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَفْعَلَانِ', meaning: 'شما دو نفر انجام می‌دهید', imperative: 'اِفْعَلَا', difficulty: 2, gender: null },
+      { present: 'تَفْعَلُونَ', meaning: 'شما انجام می‌دهید (مذکر)', imperative: 'اِفْعَلُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَفْعَلْنَ', meaning: 'شما انجام می‌دهید (مؤنث)', imperative: 'اِفْعَلْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۲۲. ر ج ع
+      { present: 'تَرْجِعُ', meaning: 'تو برمی‌گردی (مذکر)', imperative: 'اِرْجِعْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَرْجِعِينَ', meaning: 'تو برمی‌گردی (مؤنث)', imperative: 'اِرْجِعِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَرْجِعَانِ', meaning: 'شما دو نفر برمی‌گردید', imperative: 'اِرْجِعَا', difficulty: 2, gender: null },
+      { present: 'تَرْجِعُونَ', meaning: 'شما برمی‌گردید (مذکر)', imperative: 'اِرْجِعُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَرْجِعْنَ', meaning: 'شما برمی‌گردید (مؤنث)', imperative: 'اِرْجِعْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۲۳. ج ع ل
+      { present: 'تَجْعَلُ', meaning: 'تو قرار می‌دهی (مذکر)', imperative: 'اِجْعَلْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَجْعَلِينَ', meaning: 'تو قرار می‌دهی (مؤنث)', imperative: 'اِجْعَلِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَجْعَلَانِ', meaning: 'شما دو نفر قرار می‌دهید', imperative: 'اِجْعَلَا', difficulty: 2, gender: null },
+      { present: 'تَجْعَلُونَ', meaning: 'شما قرار می‌دهید (مذکر)', imperative: 'اِجْعَلُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَجْعَلْنَ', meaning: 'شما قرار می‌دهید (مؤنث)', imperative: 'اِجْعَلْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۲۴. د ر س
+      { present: 'تَدْرُسُ', meaning: 'تو درس می‌خوانی (مذکر)', imperative: 'اُدْرُسْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَدْرُسِينَ', meaning: 'تو درس می‌خوانی (مؤنث)', imperative: 'اُدْرُسِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَدْرُسَانِ', meaning: 'شما دو نفر درس می‌خوانید', imperative: 'اُدْرُسَا', difficulty: 2, gender: null },
+      { present: 'تَدْرُسُونَ', meaning: 'شما درس می‌خوانید (مذکر)', imperative: 'اُدْرُسُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَدْرُسْنَ', meaning: 'شما درس می‌خوانید (مؤنث)', imperative: 'اُدْرُسْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۲۵. خ ر ج
+      { present: 'تَخْرُجُ', meaning: 'تو خارج می‌شوی (مذکر)', imperative: 'اُخْرُجْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَخْرُجِينَ', meaning: 'تو خارج می‌شوی (مؤنث)', imperative: 'اُخْرُجِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَخْرُجَانِ', meaning: 'شما دو نفر خارج می‌شوید', imperative: 'اُخْرُجَا', difficulty: 2, gender: null },
+      { present: 'تَخْرُجُونَ', meaning: 'شما خارج می‌شوید (مذکر)', imperative: 'اُخْرُجُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَخْرُجْنَ', meaning: 'شما خارج می‌شوید (مؤنث)', imperative: 'اُخْرُجْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۲۶. د خ ل
+      { present: 'تَدْخُلُ', meaning: 'تو وارد می‌شوی (مذکر)', imperative: 'اُدْخُلْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَدْخُلِينَ', meaning: 'تو وارد می‌شوی (مؤنث)', imperative: 'اُدْخُلِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَدْخُلَانِ', meaning: 'شما دو نفر وارد می‌شوید', imperative: 'اُدْخُلَا', difficulty: 2, gender: null },
+      { present: 'تَدْخُلُونَ', meaning: 'شما وارد می‌شوید (مذکر)', imperative: 'اُدْخُلُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَدْخُلْنَ', meaning: 'شما وارد می‌شوید (مؤنث)', imperative: 'اُدْخُلْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۲۷. ق ت ل
+      { present: 'تَقْتُلُ', meaning: 'تو می‌کشی (مذکر)', imperative: 'اُقْتُلْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَقْتُلِينَ', meaning: 'تو می‌کشی (مؤنث)', imperative: 'اُقْتُلِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَقْتُلَانِ', meaning: 'شما دو نفر می‌کشید', imperative: 'اُقْتُلَا', difficulty: 2, gender: null },
+      { present: 'تَقْتُلُونَ', meaning: 'شما می‌کشید (مذکر)', imperative: 'اُقْتُلُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَقْتُلْنَ', meaning: 'شما می‌کشید (مؤنث)', imperative: 'اُقْتُلْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۲۸. س ر ق
+      { present: 'تَسْرِقُ', meaning: 'تو می‌دزدی (مذکر)', imperative: 'اِسْرِقْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَسْرِقِينَ', meaning: 'تو می‌دزدی (مؤنث)', imperative: 'اِسْرِقِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَسْرِقَانِ', meaning: 'شما دو نفر می‌دزدید', imperative: 'اِسْرِقَا', difficulty: 2, gender: null },
+      { present: 'تَسْرِقُونَ', meaning: 'شما می‌دزدید (مذکر)', imperative: 'اِسْرِقُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَسْرِقْنَ', meaning: 'شما می‌دزدید (مؤنث)', imperative: 'اِسْرِقْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۲۹. ک ت م
+      { present: 'تَكْتُمُ', meaning: 'تو پنهان می‌کنی (مذکر)', imperative: 'اُكْتُمْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَكْتُمِينَ', meaning: 'تو پنهان می‌کنی (مؤنث)', imperative: 'اُكْتُمِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَكْتُمَانِ', meaning: 'شما دو نفر پنهان می‌کنید', imperative: 'اُكْتُمَا', difficulty: 2, gender: null },
+      { present: 'تَكْتُمُونَ', meaning: 'شما پنهان می‌کنید (مذکر)', imperative: 'اُكْتُمُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَكْتُمْنَ', meaning: 'شما پنهان می‌کنید (مؤنث)', imperative: 'اُكْتُمْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۳۰. ح س ب
+      { present: 'تَحْسَبُ', meaning: 'تو حساب می‌کنی (مذکر)', imperative: 'اِحْسَبْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَحْسَبِينَ', meaning: 'تو حساب می‌کنی (مؤنث)', imperative: 'اِحْسَبِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَحْسَبَانِ', meaning: 'شما دو نفر حساب می‌کنید', imperative: 'اِحْسَبَا', difficulty: 2, gender: null },
+      { present: 'تَحْسَبُونَ', meaning: 'شما حساب می‌کنید (مذکر)', imperative: 'اِحْسَبُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَحْسَبْنَ', meaning: 'شما حساب می‌کنید (مؤنث)', imperative: 'اِحْسَبْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۳۱. ر ق ب
+      { present: 'تَرْقُبُ', meaning: 'تو مراقبتی (مذکر)', imperative: 'اِرْقُبْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَرْقُبِينَ', meaning: 'تو مراقبتی (مؤنث)', imperative: 'اِرْقُبِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَرْقُبَانِ', meaning: 'شما دو نفر مراقب هستید', imperative: 'اِرْقُبَا', difficulty: 2, gender: null },
+      { present: 'تَرْقُبُونَ', meaning: 'شما مراقب هستید (مذکر)', imperative: 'اِرْقُبُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَرْقُبْنَ', meaning: 'شما مراقب هستید (مؤنث)', imperative: 'اِرْقُبْنَ', difficulty: 2, gender: 'مؤنث' },
+
+      // ۳۲. س ب ق
+      { present: 'تَسْبِقُ', meaning: 'تو سبقت می‌گیری (مذکر)', imperative: 'اِسْبِقْ', difficulty: 1, gender: 'مذکر' },
+      { present: 'تَسْبِقِينَ', meaning: 'تو سبقت می‌گیری (مؤنث)', imperative: 'اِسْبِقِي', difficulty: 1, gender: 'مؤنث' },
+      { present: 'تَسْبِقَانِ', meaning: 'شما دو نفر سبقت می‌گیرید', imperative: 'اِسْبِقَا', difficulty: 2, gender: null },
+      { present: 'تَسْبِقُونَ', meaning: 'شما سبقت می‌گیرید (مذکر)', imperative: 'اِسْبِقُوا', difficulty: 2, gender: 'مذکر' },
+      { present: 'تَسْبِقْنَ', meaning: 'شما سبقت می‌گیرید (مؤنث)', imperative: 'اِسْبِقْنَ', difficulty: 2, gender: 'مؤنث' },
     ];
 
     const DISTRACTOR_POOL = ['ا','ب','پ','ت','ث','ج','چ','ح','خ','د','ذ','ر','ز','ژ','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ک','گ','ل','م','ن','و','ه','ی','ء','آ','أ','ؤ','ئ'];
 
-    const GameState = { coins: 0, xp: 0, level: 1, stage: 1, streak: 0, currentVerb: null, selectedIndices: [], wheelLetters: [], answerSlots: [], isDragging: false, soundOn: true, musicOn: true, finished: false };
+    const GameState = { coins: 0, xp: 0, level: 1, stage: 1, streak: 0, currentVerb: null, selectedIndices: [], wheelLetters: [], answerSlots: [], isDragging: false, soundOn: true, musicOn: true, finished: false, history: [] };
 
     function loadState() {
       try {
@@ -281,6 +540,7 @@
           GameState.stage = d.stage || 1; GameState.streak = d.streak || 0;
           GameState.finished = d.finished === true || GameState.stage > 10;
           GameState.soundOn = d.soundOn !== false; GameState.musicOn = d.musicOn !== false;
+          GameState.history = d.history || [];
         }
       } catch(e) { /* ignore */ }
     }
@@ -290,7 +550,8 @@
         localStorage.setItem('amrsaz_state', JSON.stringify({
           coins: GameState.coins, xp: GameState.xp, level: GameState.level,
           stage: GameState.stage, streak: GameState.streak, finished: GameState.finished,
-          soundOn: GameState.soundOn, musicOn: GameState.musicOn
+          soundOn: GameState.soundOn, musicOn: GameState.musicOn,
+          history: GameState.history
         }));
       } catch(e) { /* ignore */ }
     }
@@ -321,6 +582,7 @@
     const wheelContainer = $('#wheelContainer'); const lineCanvas = $('#line-canvas'); const lineCtx = lineCanvas.getContext('2d');
     const toast = $('#toast'); const settingsModal = $('#settingsModal'); const modalXP = $('#modalXP'); const modalCoins = $('#modalCoins');
     const victoryModal = $('#victoryModal');
+    const reportContainer = $('#reportContainer');
 
     function updateUI() {
       coinDisplay.textContent = GameState.coins; levelDisplay.textContent = GameState.level;
@@ -349,12 +611,8 @@
       }
     }
 
-    /* ═══════════════════════════════════════════
-       SMART LETTER GENERATION (Clusters with Diacritics)
-       ═══════════════════════════════════════════ */
     function generateWheelLetters(verb) {
       const cleanStr = verb.imperative.replace(/[\s\u200c\u200d]/g, '');
-      // Cluster regex: matches a base character followed by any combining marks (diacritics)
       const correctLetters = cleanStr.match(/[\u0600-\u06FF\u0750-\u077F][\u064B-\u0652\u0670]*/g) || [];
 
       const correctCount = correctLetters.length;
@@ -363,7 +621,6 @@
       else if (correctCount <= 7) distractorCount = 4;
       else distractorCount = 5;
 
-      // For distractors, we just use base letters (no diacritics needed for incorrect options)
       const availablePool = DISTRACTOR_POOL.filter(l => !correctLetters.some(cluster => cluster.startsWith(l)));
       const pool = availablePool.slice();
       const distractors = [];
@@ -384,9 +641,12 @@
     function selectVerb(verb) {
       GameState.currentVerb = verb;
       GameState.selectedIndices = [];
-      verbPresent.textContent = verb.present;
+      if (verb.gender) {
+        verbPresent.innerHTML = `${verb.present} <span class="gender-tag">(${verb.gender})</span>`;
+      } else {
+        verbPresent.textContent = verb.present;
+      }
       verbMeaning.textContent = `معنی: ${verb.meaning}`;
-      // Build slots based on the number of letter clusters (not raw string length)
       const clusterCount = (verb.imperative.replace(/[\s\u200c\u200d]/g, '').match(/[\u0600-\u06FF\u0750-\u077F][\u064B-\u0652\u0670]*/g) || []).length;
       buildAnswerSlots(clusterCount);
       const wheelLetters = generateWheelLetters(verb);
@@ -513,12 +773,23 @@
         if (btn) answer += btn.dataset.letter;
       });
 
-      // Normalize: remove spaces, ZWNJ, ZWJ, but KEEP diacritics for exact comparison
       const normalize = (s) => s.replace(/[\s\u200c\u200d]/g, '').trim();
       const correct = normalize(GameState.currentVerb.imperative);
       const given = normalize(answer);
+      const isCorrect = given === correct;
 
-      if (given === correct) handleCorrect(); else handleWrong();
+      // ثبت تاریخچه
+      GameState.history.push({
+        stage: GameState.stage,
+        present: GameState.currentVerb.present,
+        meaning: GameState.currentVerb.meaning,
+        imperative: GameState.currentVerb.imperative,
+        userAnswer: given,
+        isCorrect: isCorrect
+      });
+      saveState();
+
+      if (isCorrect) handleCorrect(); else handleWrong();
     }
 
     function handleCorrect() {
@@ -546,8 +817,8 @@
         GameState.isDragging = false;
         updateUI(); saveState();
         showToast(`عالی بود! +${earnedCoins} سکه`, 'success');
-        const rect = answerSection.getBoundingClientRect();
         setTimeout(() => {
+          renderReport();
           const winRect = victoryModal.querySelector('.modal-box').getBoundingClientRect();
           burstParticles(90, winRect.left + winRect.width / 2, winRect.top + winRect.height / 2);
           victoryModal.classList.add('open');
@@ -568,6 +839,35 @@
       setTimeout(() => { GameState.answerSlots.forEach(s => s.classList.remove('error')); clearSelection(); updateSlotDisplay(); }, 600);
     }
 
+    function renderReport() {
+      if (!reportContainer) return;
+      const stages = {};
+      GameState.history.forEach(entry => {
+        if (!stages[entry.stage]) {
+          stages[entry.stage] = {
+            present: entry.present,
+            meaning: entry.meaning,
+            imperative: entry.imperative,
+            attempts: []
+          };
+        }
+        stages[entry.stage].attempts.push({ userAnswer: entry.userAnswer, isCorrect: entry.isCorrect });
+      });
+      const sortedStages = Object.keys(stages).sort((a,b) => a - b);
+      let html = '';
+      sortedStages.forEach(stageNum => {
+        const s = stages[stageNum];
+        html += `<div class="report-item">`;
+        html += `<div class="verb-info">مرحله ${stageNum}: ${s.present} — معنی: ${s.meaning}</div>`;
+        html += `<div class="answer-line"><span class="label">جواب صحیح:</span><span class="value correct">${s.imperative}</span></div>`;
+        s.attempts.forEach(att => {
+          html += `<div class="answer-line"><span class="label">پاسخ شما:</span><span class="value ${att.isCorrect ? 'correct' : 'wrong'}">${att.userAnswer || '—'}</span></div>`;
+        });
+        html += `</div>`;
+      });
+      reportContainer.innerHTML = html;
+    }
+
     function getRandomVerb() { let idx; do { idx = Math.floor(Math.random() * VERBS.length); } while (VERBS[idx] === GameState.currentVerb && VERBS.length > 1); return VERBS[idx]; }
     function randomVerb() {
       if (GameState.finished) return;
@@ -584,7 +884,9 @@
     function initGame() {
       loadState(); updateUI();
       if (GameState.finished) {
-        GameState.stage = 11; updateUI(); victoryModal.classList.add('open'); return;
+        GameState.stage = 11; updateUI(); 
+        renderReport();
+        victoryModal.classList.add('open'); return;
       }
       const v = VERBS[Math.floor(Math.random() * VERBS.length)]; selectVerb(v);
       setTimeout(() => { if (GameState.currentVerb) buildWheel(GameState.wheelLetters); }, 100);
@@ -669,6 +971,7 @@
     $('#playAgainBtn').addEventListener('click', () => {
       GameState.stage = 1; GameState.streak = 0; GameState.finished = false;
       GameState.currentVerb = null; GameState.selectedIndices = []; GameState.wheelLetters = [];
+      GameState.history = [];
       victoryModal.classList.remove('open'); clearSelection(); updateUI(); saveState();
       selectVerb(VERBS[Math.floor(Math.random() * VERBS.length)]);
     });
@@ -676,10 +979,37 @@
     let resizeTimer;
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => { if (GameState.wheelLetters.length > 0) buildWheel(GameState.wheelLetters); }, 200);
+      resizeTimer = setTimeout(() => { if (GameState.wheelLetters.length > 0) buildWheel(GameState.wheelLetters); }, 100);
     });
 
-    initGame();
+    const mainMenu = $('#mainMenu');
+    function enterGame() {
+      mainMenu.classList.add('hidden');
+      document.body.classList.remove('menu-mode');
+      initAudio();
+      initGame();
+    }
+    function showMainMenu() {
+      document.body.classList.add('menu-mode');
+      mainMenu.classList.remove('hidden');
+      updateUI();
+    }
+    $('#menuContinue').addEventListener('click', enterGame);
+    $('#menuNew').addEventListener('click', () => {
+      try { localStorage.removeItem('amrsaz_state'); } catch(e) {}
+      GameState.coins=0; GameState.xp=0; GameState.level=1; GameState.stage=1;
+      GameState.streak=0; GameState.currentVerb=null; GameState.selectedIndices=[];
+      GameState.wheelLetters=[]; GameState.finished=false; GameState.history=[];
+      enterGame();
+    });
+    $('#menuHow').addEventListener('click', () => $('#howModal').classList.add('open'));
+    $('#howClose').addEventListener('click', () => $('#howModal').classList.remove('open'));
+    $('#howModal').addEventListener('click', e => { if(e.target === $('#howModal')) $('#howModal').classList.remove('open'); });
+    $('#menuSettings').addEventListener('click', () => { updateUI(); settingsModal.classList.add('open'); });
+    $('#backMenuBtn').addEventListener('click', showMainMenu);
+    document.body.classList.add('menu-mode');
+    loadState(); updateUI();
+    $('#menuContinue').textContent = (localStorage.getItem('amrsaz_state') ? '▶  ادامه بازی' : '▶  شروع بازی');
 
   })();
   </script>
