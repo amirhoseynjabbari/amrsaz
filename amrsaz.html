@@ -115,6 +115,23 @@
     .menu-instructions { color:rgba(255,255,255,.78);line-height:2;text-align:right;font-size:.88rem;margin:8px 0 15px; }
     .menu-instructions li { margin:5px 0; }
     .game-menu-btn { width:34px;height:34px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font-size:1rem;cursor:pointer; }
+
+    /* راهنمای بصری شروع بازی */
+    .tutorial-overlay{position:fixed;inset:0;z-index:500;background:transparent;backdrop-filter:none;display:none;align-items:flex-end;justify-content:center;padding:18px 14px max(18px,env(safe-area-inset-bottom));}
+    .tutorial-overlay.open{display:flex;}
+    .tutorial-card{width:min(100%,440px);background:linear-gradient(145deg,rgba(35,54,112,.98),rgba(10,15,43,.99));border:1px solid rgba(85,230,224,.45);border-radius:22px;padding:18px 18px 15px;color:#fff;box-shadow:0 18px 60px rgba(0,0,0,.55),0 0 28px rgba(85,230,224,.13);text-align:right;}
+    .tutorial-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px;color:#55E6E0;font-size:.76rem;font-weight:800;}
+    .tutorial-progress{height:5px;background:rgba(255,255,255,.12);border-radius:10px;overflow:hidden;margin-bottom:13px;}
+    .tutorial-progress span{display:block;height:100%;width:25%;background:linear-gradient(90deg,#55E6E0,#FF69C9);transition:width .25s;}
+    .tutorial-card h3{font-size:1.12rem;margin-bottom:7px;color:#fff;}
+    .tutorial-card p{font-size:.88rem;line-height:2;color:rgba(255,255,255,.82);min-height:54px;}
+    .tutorial-actions{display:flex;gap:9px;margin-top:14px;}
+    .tutorial-actions button{flex:1;min-height:43px;border-radius:13px;border:1px solid rgba(255,255,255,.15);font:inherit;font-size:.83rem;font-weight:700;cursor:pointer;}
+    #tutorialNext{background:linear-gradient(100deg,#ff5ebd,#8755e8);color:#fff;}
+    #tutorialSkip{background:rgba(255,255,255,.07);color:rgba(255,255,255,.8);}
+    .tutorial-focus{position:relative!important;z-index:501!important;outline:3px solid #FFD27D!important;outline-offset:5px!important;filter:drop-shadow(0 0 12px rgba(255,210,125,.9))!important;}
+    @media(max-height:650px){.tutorial-overlay{padding:10px}.tutorial-card{padding:13px 15px}.tutorial-card p{min-height:40px;line-height:1.75}}
+
     @media(max-width:420px){.menu-card{padding:28px 20px 22px}.menu-emblem{width:76px;height:76px;font-size:36px}.menu-subtitle{margin-bottom:20px}}
     @media(prefers-reduced-motion:reduce){.menu-orb{animation:none}.main-menu{transition:none}}
 
@@ -126,7 +143,6 @@
 
   <div class="game-wrap">
     <div class="top-bar">
-      <!-- <div class="logo">امرساز | سازنده: امیرحسین جباری</div> -->
       <div class="stat-group">
         <div class="stat-pill"><span class="icon">🪙</span><span id="coinDisplay">0</span></div>
         <div class="stat-pill"><span class="icon">⭐</span><span id="levelDisplay">1</span></div>
@@ -173,7 +189,7 @@
       </div>
       <div class="menu-footer"><span>🏆 ۱۰ مرحله</span><span>🪙 جایزه و سکه</span><span>✦ آموزش عربی</span></div>
       <div class="menu-version">LEARN • PLAY • LEVEL UP</div>
-      <div class="menu-version">Developed By Amirhoseyn Jabbari</div>
+      <div class="menu-version">Developed By Amirhoseyn Jabbar</div>
     </div>
   </section>
   <div class="modal-overlay" id="howModal">
@@ -186,6 +202,20 @@
         <li>۱۰ مرحله را کامل کن و رکوردت را ثبت کن!</li>
       </ol>
       <button class="modal-close" id="howClose">متوجه شدم</button>
+    </div>
+  </div>
+
+
+  <div class="tutorial-overlay" id="tutorialOverlay" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+    <div class="tutorial-card">
+      <div class="tutorial-top"><span>آموزش سریع بازی</span><span id="tutorialCount">۱ از ۴</span></div>
+      <div class="tutorial-progress"><span id="tutorialProgress"></span></div>
+      <h3 id="tutorialTitle">آماده‌ای؟</h3>
+      <p id="tutorialText"></p>
+      <div class="tutorial-actions">
+        <button type="button" id="tutorialSkip">رد کردن آموزش</button>
+        <button type="button" id="tutorialNext">بعدی ←</button>
+      </div>
     </div>
   </div>
 
@@ -983,12 +1013,48 @@
       resizeTimer = setTimeout(() => { if (GameState.wheelLetters.length > 0) buildWheel(GameState.wheelLetters); }, 100);
     });
 
+    // راهنمای مرحله‌ای فقط در اولین ورود نمایش داده می‌شود؛ از منو نیز قابل اجرای دوباره است.
+    const tutorialSteps = [
+      { target: '.verb-panel', title: '۱. فعل را بخوان', text: 'در این کادر، فعل مضارع و معنی آن نمایش داده می‌شود. باید شکل امرِ همین فعل را بسازی.' },
+      { target: '#wheelContainer', title: '۲. حروف را به هم وصل کن', text: 'انگشتت را روی حرف اول بگذار و بدون رها کردن، به ترتیب روی حروف بعدی بکش. ترتیب حروف باید شکل درست فعل امر را بسازد.' },
+      { target: '#answerSection', title: '۳. پاسخ را بررسی کن', text: 'حروف انتخاب‌شده در این خانه‌ها دیده می‌شوند. وقتی انگشتت را رها کنی، بازی پاسخ را خودکار بررسی می‌کند.' },
+      { target: '#randomBtn', title: '۴. تمرین بعدی', text: 'اگر خواستی فعل دیگری تمرین کنی، «انتخاب تصادفی» را بزن. با پاسخ درست امتیاز و سکه می‌گیری و در مرحله‌ها پیش می‌روی.' }
+    ];
+    let tutorialIndex = 0;
+    let tutorialRequestedOnEnter = false;
+    const tutorialOverlay = $('#tutorialOverlay');
+    function renderTutorialStep(){
+      document.querySelectorAll('.tutorial-focus').forEach(el=>el.classList.remove('tutorial-focus'));
+      const step = tutorialSteps[tutorialIndex];
+      const target = document.querySelector(step.target);
+      if(target) target.classList.add('tutorial-focus');
+      $('#tutorialTitle').textContent = step.title;
+      $('#tutorialText').textContent = step.text;
+      $('#tutorialCount').textContent = `${['۱','۲','۳','۴'][tutorialIndex]} از ۴`;
+      $('#tutorialProgress').style.width = `${(tutorialIndex+1)*25}%`;
+      $('#tutorialNext').textContent = tutorialIndex === tutorialSteps.length-1 ? 'شروع بازی ✓' : 'بعدی ←';
+    }
+    function finishTutorial(){
+      tutorialOverlay.classList.remove('open');
+      document.querySelectorAll('.tutorial-focus').forEach(el=>el.classList.remove('tutorial-focus'));
+      try{localStorage.setItem('amrsaz_tutorial_seen','1')}catch(e){}
+    }
+    function startTutorial(force=false){
+      if(!force){try{if(localStorage.getItem('amrsaz_tutorial_seen')==='1')return}catch(e){}}
+      tutorialIndex=0; renderTutorialStep(); tutorialOverlay.classList.add('open');
+    }
+    $('#tutorialNext').addEventListener('click',()=>{
+      if(tutorialIndex<tutorialSteps.length-1){tutorialIndex++;renderTutorialStep()}else finishTutorial();
+    });
+    $('#tutorialSkip').addEventListener('click',finishTutorial);
+
     const mainMenu = $('#mainMenu');
     function enterGame() {
       mainMenu.classList.add('hidden');
       document.body.classList.remove('menu-mode');
       initAudio();
       initGame();
+      setTimeout(() => { const force = tutorialRequestedOnEnter; tutorialRequestedOnEnter = false; startTutorial(force); }, 550);
     }
     function showMainMenu() {
       document.body.classList.add('menu-mode');
@@ -1003,7 +1069,7 @@
       GameState.wheelLetters=[]; GameState.finished=false; GameState.history=[];
       enterGame();
     });
-    $('#menuHow').addEventListener('click', () => $('#howModal').classList.add('open'));
+    $('#menuHow').addEventListener('click', () => { tutorialRequestedOnEnter = true; enterGame(); });
     $('#howClose').addEventListener('click', () => $('#howModal').classList.remove('open'));
     $('#howModal').addEventListener('click', e => { if(e.target === $('#howModal')) $('#howModal').classList.remove('open'); });
     $('#menuSettings').addEventListener('click', () => { updateUI(); settingsModal.classList.add('open'); });
